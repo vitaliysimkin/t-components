@@ -1,17 +1,25 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T = unknown">
 import { computed, ref, watch } from 'vue'
 import Button from './TButton.vue'
 import Dropdown from './TDropdown.vue'
 import Icon from './TIcon.vue'
 import { buildPathTree, countFiles, findPath, flyoutSections, splitMiddle, type TPathNode } from './path-tree'
 
-export interface TFileTreeProps {
+export interface TFileTreeProps<T = unknown> {
   /** `/`-separated file paths */
-  paths: string[]
-  /** Selected file path (v-model) */
+  paths?: string[]
+  /** Ready node tree instead of `paths` (used as is) */
+  nodes?: TPathNode<T>[]
+  /** Selected file key (v-model) */
   modelValue?: string | null
   /** Tree collapsed into a rail (v-model:collapsed) */
   collapsed?: boolean
+  /** Keys of closed folders (v-model:closed); not set — the tree keeps them itself */
+  closed?: string[]
+  /** Hide the button that collapses the tree into a rail */
+  hideRailToggle?: boolean
+  /** Rail text when `modelValue` is set but is not a file of the tree */
+  railLabel?: string
   label?: string
   rootLabel?: string
   rootFilesLabel?: string
@@ -21,9 +29,12 @@ export interface TFileTreeProps {
   filesText?: string
 }
 
-const props = withDefaults(defineProps<TFileTreeProps>(), {
+const props = withDefaults(defineProps<TFileTreeProps<T>>(), {
+  paths: () => [],
   modelValue: null,
   collapsed: false,
+  hideRailToggle: false,
+  railLabel: '',
   label: 'Files',
   rootLabel: 'root',
   rootFilesLabel: 'Files in root',
@@ -33,23 +44,44 @@ const props = withDefaults(defineProps<TFileTreeProps>(), {
 })
 
 const emit = defineEmits<{
-  'update:modelValue': [path: string]
+  'update:modelValue': [key: string]
   'update:collapsed': [collapsed: boolean]
+  'update:closed': [keys: string[]]
+  select: [node: TPathNode<T>]
 }>()
 
-const nodes = computed(() => buildPathTree(props.paths))
-const closed = ref(new Set<string>())
+const slots = defineSlots<{
+  /** Header title (default: `label`) */
+  title?: () => unknown
+  /** Header buttons on the right */
+  actions?: () => unknown
+  /** Content above the tree */
+  before?: () => unknown
+  /** Content above the rail buttons */
+  'rail-before'?: () => unknown
+  /** Right part of a file row */
+  meta?: (p: { node: TPathNode<T> }) => unknown
+}>()
+
+const nodes = computed<TPathNode<T>[]>(() => props.nodes ?? (buildPathTree(props.paths) as TPathNode<T>[]))
+const ownClosed = ref<string[]>([])
+const closed = computed(() => new Set(props.closed ?? ownClosed.value))
+
+function setClosed(keys: string[]) {
+  if (props.closed === undefined) ownClosed.value = keys
+  emit('update:closed', keys)
+}
 
 const selPath = computed(() => (props.modelValue === null ? null : findPath(nodes.value, props.modelValue)))
 const onPath = computed(() => new Set((selPath.value ?? []).slice(0, -1).map((n) => n.key)))
 const selFile = computed(() => selPath.value?.[selPath.value.length - 1] ?? null)
 
-interface Row { node: TPathNode; level: number; guides: number[]; mid: [string, string] | null }
+interface Row { node: TPathNode<T>; level: number; guides: number[]; mid: [string, string] | null }
 
 // Visible rows; `guides` — levels with a line next to the row (folders on the path to the selected file)
 const rows = computed(() => {
   const out: Row[] = []
-  const walk = (list: TPathNode[], level: number, guides: number[]) => {
+  const walk = (list: TPathNode<T>[], level: number, guides: number[]) => {
     for (const node of list) {
       out.push({ node, level, guides, mid: splitMiddle(node.label) })
       if (node.children && !closed.value.has(node.key)) walk(node.children, level + 1, onPath.value.has(node.key) ? [...guides, level] : guides)
@@ -61,13 +93,18 @@ const rows = computed(() => {
 
 // Selected a file in a closed folder — open its folders
 watch(onPath, (keys) => {
-  if ([...keys].some((k) => closed.value.has(k))) closed.value = new Set([...closed.value].filter((k) => !keys.has(k)))
+  if ([...keys].some((k) => closed.value.has(k))) setClosed([...closed.value].filter((k) => !keys.has(k)))
 }, { immediate: true })
 
 function toggle(key: string) {
   const next = new Set(closed.value)
   if (!next.delete(key)) next.add(key)
-  closed.value = next
+  setClosed([...next])
+}
+
+function pick(node: TPathNode<T>) {
+  emit('update:modelValue', node.key)
+  emit('select', node)
 }
 
 const indent = (level: number) => `calc(var(--t-space-2) + ${level} * var(--t-space-3))`
@@ -85,6 +122,7 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
   >
     <div class="t-file-tree__head">
       <Button
+        v-if="!hideRailToggle"
         mode="ghost"
         size="mini"
         icon="ticon:side-panel"
@@ -93,9 +131,16 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
         :aria-pressed="collapsed"
         @click="emit('update:collapsed', !collapsed)"
       />
-      <span v-if="!collapsed">{{ label }}</span>
+      <template v-if="!collapsed">
+        <span class="t-file-tree__title"><slot name="title">{{ label }}</slot></span>
+        <slot name="actions" />
+      </template>
     </div>
 
+    <slot
+      v-if="!collapsed"
+      name="before"
+    />
     <div
       v-if="!collapsed"
       role="tree"
@@ -106,12 +151,12 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
         type="button"
         role="treeitem"
         class="t-file-tree__row"
-        :class="{ 'is-dir': r.node.children, 'is-path': onPath.has(r.node.key), 'is-selected': r.node.key === modelValue }"
+        :class="[r.node.children ? undefined : r.node.class, { 'is-dir': r.node.children, 'is-path': onPath.has(r.node.key), 'is-selected': r.node.key === modelValue }]"
         :style="{ paddingLeft: indent(r.level) }"
-        :title="r.node.children ? `${r.node.label} · ${filesText.replace('{count}', String(countFiles(r.node)))}` : r.node.key"
+        :title="r.node.children ? `${r.node.label} · ${filesText.replace('{count}', String(countFiles(r.node)))}` : r.node.title ?? r.node.key"
         :aria-expanded="r.node.children ? !closed.has(r.node.key) : undefined"
         :aria-selected="r.node.children ? undefined : r.node.key === modelValue"
-        @click="r.node.children ? toggle(r.node.key) : emit('update:modelValue', r.node.key)"
+        @click="r.node.children ? toggle(r.node.key) : pick(r.node)"
       >
         <i
           v-for="g in r.guides"
@@ -136,6 +181,13 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
           v-if="closed.has(r.node.key) && onPath.has(r.node.key) && selFile"
           class="t-file-tree__hint"
         >› {{ selFile.label }}</span>
+        <span
+          v-if="!r.node.children && slots.meta"
+          class="t-file-tree__meta"
+        ><slot
+          name="meta"
+          :node="r.node"
+        /></span>
       </button>
     </div>
 
@@ -143,6 +195,7 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
       v-else
       class="t-file-tree__rail"
     >
+      <slot name="rail-before" />
       <Dropdown
         v-for="d in [...(rootFiles.length ? [null] : []), ...railDirs]"
         :key="d?.key ?? ''"
@@ -176,11 +229,18 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
               :key="n.key"
               type="button"
               class="t-file-tree__row"
-              :class="{ 'is-selected': n.key === modelValue }"
-              :title="n.key"
-              @click="emit('update:modelValue', n.key)"
+              :class="[n.class, { 'is-selected': n.key === modelValue }]"
+              :title="n.title ?? n.key"
+              @click="pick(n)"
             >
               <span class="t-file-tree__name">{{ n.label }}</span>
+              <span
+                v-if="slots.meta"
+                class="t-file-tree__meta"
+              ><slot
+                name="meta"
+                :node="n"
+              /></span>
             </button>
           </template>
         </div>
@@ -191,6 +251,12 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
         :title="selFile.key"
       >
         <b>{{ selFile.label }}</b> <span>{{ railPath }}</span>
+      </div>
+      <div
+        v-else-if="modelValue !== null && railLabel"
+        class="t-file-tree__vpath"
+      >
+        <b>{{ railLabel }}</b>
       </div>
     </div>
   </nav>
@@ -208,6 +274,14 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
   align-items: center;
   gap: var(--t-space-2);
   padding: var(--t-space-1);
+}
+
+.t-file-tree__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .is-collapsed .t-file-tree__head {
@@ -265,6 +339,15 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.t-file-tree__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--t-space-1);
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--t-space-2);
 }
 
 .t-file-tree__hint {

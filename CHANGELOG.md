@@ -7,7 +7,14 @@
 ## [Unreleased]
 
 ### Added
+- `TFileTree` — проп `nodes` (`TPathNode[]`): готове дерево вузлів замість `paths` (показується як є). Вузол може мати `item` (дані файлу), `title` (підказка рядка файлу) і `class` (клас рядка файлу); компонент generic за типом `item`.
+- `TFileTree` — подія `select` (`node`) разом з `update:modelValue`: вибір файлу віддає весь вузол з `item`.
+- `TFileTree` — керовані згорнуті теки: проп `closed` (`v-model:closed`, подія `update:closed`); без пропа дерево тримає їх саме, як раніше.
+- `TFileTree` — слоти `title` (заголовок шапки, за замовчуванням `label`), `actions` (кнопки шапки праворуч), `before` (вміст над деревом), `rail-before` (вміст над кнопками рейки), `meta` (`{ node }`, права частина рядка файлу в дереві й у списку рейки).
+- `TFileTree` — проп `railLabel`: текст у рейці, коли обраний ключ не є файлом дерева (напр. «Зміна загалом»); проп `hideRailToggle` ховає кнопку згортання в рейку.
+- Експорт хелперів дерева шляхів: `buildPathTree`, `mergeChains` (склеює ланцюжки тек, роздільник — параметр), `findPath`, `folderKeys`, `countFiles`.
 - Playground — приклад `TCopyField` «In a Flex Row».
+- Playground — приклад `TFileTree` «Nodes, Slots and Controlled Folders».
 
 ### Fixed
 - `TCopyField` — заповнює ширину контейнера (`width: 100%`), також у flex-рядку форми, де раніше був вужчим за доступне місце.

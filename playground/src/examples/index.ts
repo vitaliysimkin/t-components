@@ -195,6 +195,8 @@ import LogViewExampleCode from './log-view/LogViewExample.vue?raw'
 // FileTree Examples
 import FileTreeExample from './file-tree/FileTreeExample.vue'
 import FileTreeExampleCode from './file-tree/FileTreeExample.vue?raw'
+import FileTreeNodesExample from './file-tree/FileTreeNodesExample.vue'
+import FileTreeNodesExampleCode from './file-tree/FileTreeNodesExample.vue?raw'
 
 // FormValidation Examples
 import BasicFormValidationExample from './form-validation/BasicFormValidationExample.vue'
@@ -1121,6 +1123,11 @@ export const elements: Element[] = [
         component: FileTreeExample,
         code: FileTreeExampleCode,
         label: 'Tree, Rail and Crumbs'
+      },
+      {
+        component: FileTreeNodesExample,
+        code: FileTreeNodesExampleCode,
+        label: 'Nodes, Slots and Controlled Folders'
       }
     ]
   },
@@ -1278,6 +1285,7 @@ export {
   InfoTipExample,
   LogPaneExample,
   FileTreeExample,
+  FileTreeNodesExample,
   MarkdownExample,
   LogViewExample,
 }

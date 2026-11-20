@@ -96,6 +96,7 @@ export type { TLogPaneProps, TLogLine } from './components/TLogPane.vue'
 export type { TPathCrumbsProps } from './components/TPathCrumbs.vue'
 export type { TFileTreeProps } from './components/TFileTree.vue'
 export type { TPathNode } from './components/path-tree'
+export { buildPathTree, mergeChains, findPath, folderKeys, countFiles } from './components/path-tree'
 
 export { useDialog } from './composables/useDialog'
 export type { DialogVariant, DialogBaseOpts, ConfirmOpts, AlertOpts, PromptOpts } from './composables/useDialog'

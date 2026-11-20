@@ -1,9 +1,15 @@
-/** Node of a file tree built from paths: a folder has `children`, a file does not. */
-export interface TPathNode {
-  /** File: the original path; folder: the path prefix */
+/** Node of a file tree: a folder has `children`, a file does not. */
+export interface TPathNode<T = unknown> {
+  /** Unique in the tree. Built from paths — file: the original path; folder: the path prefix */
   key: string
   label: string
-  children?: TPathNode[]
+  children?: TPathNode<T>[]
+  /** File data for slots and the `select` event */
+  item?: T
+  /** Row tooltip of a file (default: `key`) */
+  title?: string
+  /** Extra class of a file row */
+  class?: string
 }
 
 /** Build a tree from `/`-separated paths: folders first, single-folder chains merged into one `a/b` row. */
@@ -23,22 +29,27 @@ export function buildPathTree(paths: string[]): TPathNode[] {
       if (node.children) list = node.children
     })
   }
-  return mergeChains(root)
+  return dirsFirst(mergeChains(root))
 }
 
-function mergeChains(nodes: TPathNode[]): TPathNode[] {
+function dirsFirst<T>(nodes: TPathNode<T>[]): TPathNode<T>[] {
   return nodes
-    .map((n) => {
-      if (!n.children) return n
-      let cur = n
-      let label = n.label
-      while (cur.children?.length === 1 && cur.children[0]!.children) {
-        cur = cur.children[0]!
-        label += `/${cur.label}`
-      }
-      return { ...cur, label, children: mergeChains(cur.children ?? []) }
-    })
+    .map((n) => (n.children ? { ...n, children: dirsFirst(n.children) } : n))
     .sort((a, b) => Number(!a.children) - Number(!b.children))
+}
+
+/** A folder that holds only one folder and no files becomes one `a{sep}b` row with the key of the deepest folder. */
+export function mergeChains<T>(nodes: TPathNode<T>[], sep = '/'): TPathNode<T>[] {
+  return nodes.map((n) => {
+    if (!n.children) return n
+    let cur = n
+    let label = n.label
+    while (cur.children?.length === 1 && cur.children[0]!.children) {
+      cur = cur.children[0]!
+      label += `${sep}${cur.label}`
+    }
+    return { ...cur, label, children: mergeChains(cur.children ?? [], sep) }
+  })
 }
 
 /** Long label → [head, tail]: the head is ellipsized, the tail (extension, date, last folder) stays visible. Short → null. */
@@ -50,7 +61,7 @@ export function splitMiddle(label: string, tail = 13): [string, string] | null {
 }
 
 /** Nodes from the root down to the node with `key` (inclusive), or null. */
-export function findPath(nodes: TPathNode[], key: string): TPathNode[] | null {
+export function findPath<T>(nodes: TPathNode<T>[], key: string): TPathNode<T>[] | null {
   for (const n of nodes) {
     if (n.key === key) return [n]
     const sub = n.children && findPath(n.children, key)
@@ -59,14 +70,24 @@ export function findPath(nodes: TPathNode[], key: string): TPathNode[] | null {
   return null
 }
 
-export function countFiles(n: TPathNode): number {
+export function countFiles<T>(n: TPathNode<T>): number {
   return n.children ? n.children.reduce((s, c) => s + countFiles(c), 0) : 1
 }
 
+/** Keys of all folders of the tree. */
+export function folderKeys<T>(nodes: TPathNode<T>[]): string[] {
+  const out: string[] = []
+  const walk = (list: TPathNode<T>[]) => {
+    for (const n of list) if (n.children) { out.push(n.key); walk(n.children) }
+  }
+  walk(nodes)
+  return out
+}
+
 /** Files of a folder for a dropdown: one section per folder (path from `dir`), the folder's own files first. */
-export function flyoutSections(dir: TPathNode): { path: string; files: TPathNode[] }[] {
-  const out: { path: string; files: TPathNode[] }[] = []
-  const walk = (n: TPathNode, path: string) => {
+export function flyoutSections<T>(dir: TPathNode<T>): { path: string; files: TPathNode<T>[] }[] {
+  const out: { path: string; files: TPathNode<T>[] }[] = []
+  const walk = (n: TPathNode<T>, path: string) => {
     const files = (n.children ?? []).filter((c) => !c.children)
     if (files.length) out.push({ path, files })
     for (const c of n.children ?? []) if (c.children) walk(c, `${path} / ${c.label}`)
