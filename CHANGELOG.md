@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-11-20
+
 ### Added
 - `TFileTree` — проп `nodes` (`TPathNode[]`): готове дерево вузлів замість `paths` (показується як є). Вузол може мати `item` (дані файлу), `title` (підказка рядка файлу) і `class` (клас рядка файлу); компонент generic за типом `item`.
 - `TFileTree` — подія `select` (`node`) разом з `update:modelValue`: вибір файлу віддає весь вузол з `item`.
