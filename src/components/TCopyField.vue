@@ -62,6 +62,7 @@ async function copy() {
   display: flex;
   align-items: flex-start;
   gap: var(--t-space-2);
+  width: 100%;
   min-width: 0;
 }
 

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, fireEvent } from '@testing-library/vue'
 import { flushPromises } from '@vue/test-utils'
 import TCopyField from '../components/TCopyField.vue'
+import source from '../components/TCopyField.vue?raw'
 
 function mockClipboard(writeText: () => Promise<void>) {
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(writeText) }, configurable: true })
@@ -35,5 +36,10 @@ describe('TCopyField', () => {
     await flushPromises()
     expect(emitted()['copy-error']).toEqual([['/data']])
     expect(emitted().copy).toBeUndefined()
+  })
+
+  it('fills the width of its container (also as a flex item)', () => {
+    const root = /\.t-copy-field \{([^}]*)\}/.exec(source)![1]
+    expect(root).toContain('width: 100%')
   })
 })

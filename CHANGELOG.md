@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### Added
+- Playground — приклад `TCopyField` «In a Flex Row».
+
+### Fixed
+- `TCopyField` — заповнює ширину контейнера (`width: 100%`), також у flex-рядку форми, де раніше був вужчим за доступне місце.
+
 ## [1.10.1] - 2026-11-13
 
 ### Changed

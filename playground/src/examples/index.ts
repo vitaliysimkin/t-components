@@ -171,6 +171,8 @@ import HorizontalSplitPaneExampleCode from './split-pane/HorizontalSplitPaneExam
 // Copy Examples
 import CopyFieldExample from './copy/CopyFieldExample.vue'
 import CopyFieldExampleCode from './copy/CopyFieldExample.vue?raw'
+import CopyFieldRowExample from './copy/CopyFieldRowExample.vue'
+import CopyFieldRowExampleCode from './copy/CopyFieldRowExample.vue?raw'
 import CopyChipExample from './copy/CopyChipExample.vue'
 import CopyChipExampleCode from './copy/CopyChipExample.vue?raw'
 
@@ -1066,6 +1068,11 @@ export const elements: Element[] = [
         component: CopyFieldExample,
         code: CopyFieldExampleCode,
         label: 'Basic Usage'
+      },
+      {
+        component: CopyFieldRowExample,
+        code: CopyFieldRowExampleCode,
+        label: 'In a Flex Row'
       }
     ]
   },
@@ -1266,6 +1273,7 @@ export {
   VariantsSplitPaneExample,
   HorizontalSplitPaneExample,
   CopyFieldExample,
+  CopyFieldRowExample,
   CopyChipExample,
   InfoTipExample,
   LogPaneExample,
