@@ -91,8 +91,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount, nextTick, type PropType, type Component, type CSSProperties } from 'vue'
-import { DEFAULT_MODAL_BOX_CONFIG, type ModalBoxConfig } from './types'
+import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick, type PropType, type Component, type CSSProperties } from 'vue'
+import { DEFAULT_MODAL_BOX_CONFIG, type ModalBoxConfig, type Size } from './types'
 import { calculateModalPosition } from './position-utils'
 import { useDragger } from './useDragger'
 import { useResizer } from './useResizer'
@@ -205,14 +205,18 @@ const { resizeStyle, setSize, setMinSize, setMaxSize } = useResizer(
   { enabled: mergedConfig.value.resizable && !props.isMinimized }
 )
 
+const resolvedSize = computed<Size>(() => {
+  const size = mergedConfig.value.size
+  return { width: size?.width ?? 400, height: size?.height ?? 300 }
+})
+
 // Встановлюємо початкову позицію та розмір після монтування
 onMounted(() => {
   if (modalRef.value) {
-    const { size, minSize, maxSize } = mergedConfig.value
-    const { width = 400, height = 300 } = size || {}
+    const { minSize, maxSize } = mergedConfig.value
 
     // Встановлюємо розміри
-    setSize({ width, height })
+    setSize(resolvedSize.value)
     if (minSize) setMinSize(minSize)
     if (maxSize) setMaxSize(maxSize)
 
@@ -222,10 +226,41 @@ onMounted(() => {
   }
 })
 
+// The box keeps its preset position while its content changes size (a lazy content, a grown form), until the user
+// drags or resizes it.
+let moved = false
+watch(isDragging, (d) => { if (d) moved = true })
+let contentObserver: ResizeObserver | null = null
+const css = (v: number | string) => (typeof v === 'number' ? `${v}px` : v)
+onMounted(() => {
+  if (!modalRef.value || typeof ResizeObserver === 'undefined') return
+  contentObserver = new ResizeObserver(() => {
+    const el = modalRef.value
+    if (!el || moved || props.isMinimized || typeof mergedConfig.value.position !== 'string') return
+    const { width, height } = resolvedSize.value
+    if (el.style.width !== css(width) || el.style.height !== css(height)) return
+    calculateAndSetPosition()
+  })
+  contentObserver.observe(modalRef.value)
+})
+onBeforeUnmount(() => contentObserver?.disconnect())
+
+// A new position or size in the config moves / resizes an open box.
+watch(
+  () => [mergedConfig.value.position, mergedConfig.value.size] as const,
+  ([position, size], [oldPosition, oldSize]) => {
+    if (!modalRef.value || props.isMinimized) return
+    if (JSON.stringify(size) !== JSON.stringify(oldSize)) setSize(resolvedSize.value)
+    if (JSON.stringify(size) !== JSON.stringify(oldSize) || JSON.stringify(position) !== JSON.stringify(oldPosition)) {
+      void nextTick(calculateAndSetPosition)
+    }
+  }
+)
+
 function calculateAndSetPosition() {
   if (modalRef.value) {
-    const { position, size } = mergedConfig.value
-    const { width = 400, height = 300 } = size || {}
+    const { position } = mergedConfig.value
+    const { width, height } = resolvedSize.value
 
     const containerWidth = modalRef.value.offsetWidth || (typeof width === 'number' ? width : 400)
     const containerHeight = modalRef.value.offsetHeight || (typeof height === 'number' ? height : 300)

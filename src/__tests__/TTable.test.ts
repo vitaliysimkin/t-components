@@ -105,6 +105,17 @@ describe('TTable', () => {
     expect(emitted![0][1]).toBe(1)
   })
 
+  it('emits row-dblclick with row and index', async () => {
+    const wrapper = mount(TTable, {
+      props: { columns, rows, rowKey: 'id' },
+    })
+    await wrapper.findAll('tbody tr')[2].trigger('dblclick')
+    const emitted = wrapper.emitted('row-dblclick')
+    expect(emitted).toBeTruthy()
+    expect(emitted![0][0]).toEqual(rows[2])
+    expect(emitted![0][1]).toBe(2)
+  })
+
   it('shows no pager without pageSize', () => {
     const wrapper = mount(TTable, { props: { columns, rows, rowKey: 'id' } })
     expect(wrapper.find('.t-table__footer').exists()).toBe(false)

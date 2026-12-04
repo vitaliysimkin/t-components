@@ -32,6 +32,7 @@ describe('TSidebar', () => {
   it('defaults to expandMode="handle": edge handle toggles, no pin, plain logo', async () => {
     const { root, emitted } = await mount({ collapsed: true, headerIcon: 'i:logo' })
     expect(root.querySelector('.t-sidebar__pin')).toBeNull()
+    expect(root.querySelector('.t-sidebar__collapse')).toBeNull()
     expect(root.querySelector('.t-sidebar__logo')?.tagName).toBe('SPAN')
     const handle = root.querySelector('.t-sidebar__handle') as HTMLButtonElement
     expect(handle.getAttribute('aria-expanded')).toBe('false')
@@ -55,6 +56,43 @@ describe('TSidebar', () => {
     expect(root.querySelector('.t-sidebar__chevron')).not.toBeNull()
     await rerender({ collapseIcon: 'i:close' })
     expect(root.querySelector('.t-sidebar__chevron')).toBeNull()
+  })
+
+  it('collapseControl="footer": the last panel row toggles, label only while expanded, no handle', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: menuItems.map((m) => ({ path: m.route, component: Stub })) })
+    router.push('/dash')
+    await router.isReady()
+    const { container, emitted } = render(TSidebar, {
+      props: { menuItems, collapsed: false, collapseControl: 'footer' },
+      slots: { footer: '<i class="f" />' },
+      global: { plugins: [router] },
+    })
+    const root = container.querySelector('.t-sidebar') as HTMLElement
+    expect(root.querySelector('.t-sidebar__handle')).toBeNull()
+    const btn = root.querySelector('.t-sidebar__collapse') as HTMLButtonElement
+    expect(btn.parentElement?.lastElementChild).toBe(btn)
+    expect(btn.previousElementSibling?.classList.contains('t-sidebar__footer')).toBe(true)
+    expect(btn.getAttribute('aria-expanded')).toBe('true')
+    expect(btn.getAttribute('aria-label')).toBe('Згорнути')
+    expect(btn.textContent?.trim()).toBe('Згорнути')
+
+    await fireEvent.click(btn)
+    expect(emitted()['update:collapsed']).toEqual([[true]])
+    expect(emitted().toggle).toEqual([[true]])
+    expect(btn.getAttribute('aria-expanded')).toBe('false')
+    expect(btn.getAttribute('aria-label')).toBe('Розгорнути')
+    // the label stays in the DOM; the rail clip hides it while collapsed
+    expect(btn.querySelector('.t-sidebar__text')).not.toBeNull()
+    expect(btn.querySelector('svg')).not.toBeNull()
+
+    await fireEvent.click(btn)
+    expect(emitted()['update:collapsed']).toEqual([[true], [false]])
+  })
+
+  it('collapseControl="none": no handle and no footer button', async () => {
+    const { root } = await mount({ collapsed: true, collapseControl: 'none' })
+    expect(root.querySelector('.t-sidebar__handle')).toBeNull()
+    expect(root.querySelector('.t-sidebar__collapse')).toBeNull()
   })
 
   it('expandOnBodyClick expands the collapsed panel; nav item clicks do not', async () => {
@@ -205,7 +243,10 @@ describe('TSidebar', () => {
       disconnect() {}
     })
     let top = 0
-    const spy = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(() => top)
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const y = this.classList.contains('t-sidebar__nav-item--active') ? top : 0
+      return { top: y, height: 0, left: 0, right: 0, bottom: y, width: 0, x: 0, y, toJSON() {} } as DOMRect
+    })
     try {
       const { root } = await mount({ collapsed: false }, '/inbox')
       const card = root.querySelector('.t-sidebar__card') as HTMLElement

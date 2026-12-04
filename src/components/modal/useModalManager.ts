@@ -28,38 +28,11 @@ export function useModalManager() {
   const modals = computed(() => modalBoxes.value)
   const modalCount = computed(() => modalBoxes.value.length)
 
-  // Створення конфігурації модалки.
-  // Позиція обчислюється lazily всередині openModal/openInputModal через
-  // calculateModalPosition(), щоб window.innerWidth/innerHeight НЕ читались
-  // при імпорті модуля (SSR-safety). Під час runtime-виклику window
-  // гарантовано існує.
-  const createModalConfig = (
-    customConfig?: Partial<ModalBoxConfig>,
-    position?: { x: number; y: number }
-  ): ModalBoxConfig => {
+  // Створення конфігурації модалки: позиція й розмір — з DEFAULT_MODAL_BOX_CONFIG, якщо не задані.
+  const createModalConfig = (customConfig?: Partial<ModalBoxConfig>): ModalBoxConfig => {
     return {
       id: generateId(),
-      position,
       ...customConfig
-    }
-  }
-
-  // Розрахунок позиції для нової модалки.
-  // Викликається лише з openModal/openInputModal (runtime), не при ініціалізації модуля.
-  const calculateModalPosition = (): { x: number; y: number } => {
-    const padding = 50
-    const modalWidth = 400
-    const modalHeight = 300
-
-    const maxX = window.innerWidth - modalWidth - padding
-    const maxY = window.innerHeight - modalHeight - padding
-
-    // Каскадний ефект для нових модалок
-    const offset = (modalBoxes.value.length % 5) * 30
-
-    return {
-      x: Math.max(padding, Math.min(maxX, padding + offset)),
-      y: Math.max(padding, Math.min(maxY, padding + offset))
     }
   }
 
@@ -76,9 +49,8 @@ export function useModalManager() {
       blockingDismissible: true,
       resizable: false,
       minimizable: false,
-      position: "center",
       ...modalConfig
-    }, calculateModalPosition())
+    })
     
     const modalId = finalConfig.id!
     
@@ -113,7 +85,7 @@ export function useModalManager() {
     componentProps?: Record<string, unknown>;
   }): string => {
     const { label, icon, contentComponent, componentProps, ...modalConfig } = config || {}
-    const finalConfig = createModalConfig(modalConfig, calculateModalPosition())
+    const finalConfig = createModalConfig(modalConfig)
     const newModal: ModalBoxInstance = {
       id: finalConfig.id!,
       config: finalConfig,
@@ -133,11 +105,13 @@ export function useModalManager() {
     const index = modalBoxes.value.findIndex(modal => modal.id === id)
     if (index !== -1) {
       modalBoxes.value.splice(index, 1)
-      // Очищуємо стани при закритті
-      if (activeModalId.value === id) {
-        activeModalId.value = null
-      }
       minimizedModals.value.delete(id)
+      // Closing the active modal gives the activity back to the topmost one left (not minimized), so a modal opened
+      // over another one returns to it: it stays on top and keeps its backdrop if it is blocking.
+      if (activeModalId.value === id) {
+        const back = [...modalBoxes.value].reverse().find(m => !minimizedModals.value.has(m.id))
+        activeModalId.value = back?.id ?? null
+      }
       return true
     }
     return false

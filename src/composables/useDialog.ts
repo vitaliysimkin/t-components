@@ -92,14 +92,13 @@ export function useDialog() {
             settle(false)
           },
         },
-        // Modal configuration: blocking, no chrome, centered
+        // Modal configuration: blocking, no chrome, the default position
         blocking: true,
         blockingDismissible: true,
         resizable: false,
         minimizable: false,
         draggable: false,
         closable: false,
-        position: 'center',
         size: { width: 400, height: 'min-content' },
       })
 
@@ -149,7 +148,6 @@ export function useDialog() {
         minimizable: false,
         draggable: false,
         closable: false,
-        position: 'center',
         size: { width: 400, height: 'min-content' },
       })
 
@@ -200,7 +198,6 @@ export function useDialog() {
         minimizable: false,
         draggable: false,
         closable: false,
-        position: 'center',
         size: { width: 400, height: 'min-content' },
       })
 

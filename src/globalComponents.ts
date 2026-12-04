@@ -27,6 +27,7 @@ declare module '@vue/runtime-core' {
     TNotifications: typeof import('./components/TNotifications.vue')['default']
     TFormField: typeof import('./components/TFormField.vue')['default']
     TTable: typeof import('./components/TTable.vue')['default']
+    TDataTable: typeof import('./components/TDataTable.vue')['default']
     TLoadingOverlay: typeof import('./components/TLoadingOverlay.vue')['default']
     TTree: typeof import('./components/TTree.vue')['default']
     TEmpty: typeof import('./components/TEmpty.vue')['default']

@@ -7,6 +7,8 @@ import { componentRegistry } from './components/registry'
 // Composables
 export { useTheme, currentTheme, applyTheme } from './composables/useTheme'
 export type { Theme } from './composables/useTheme'
+export { T_THEMES, T_DEFAULT_THEME, T_BACKDROPS, T_LANDSCAPE, T_BACKDROP_CREDITS, T_PICTURE_VEIL } from './themes'
+export type { TBackdropCredit, TThemeBackdrop, TThemeColour, TThemeId, TThemeSet, TThemeSwatch } from './themes'
 export { setMotion, currentMotion, motionLevel, getMotionLevel } from './composables/useMotion'
 export type { MotionLevel, MotionSetting } from './composables/useMotion'
 export { useNotifications } from './composables/useNotifications'
@@ -14,12 +16,12 @@ export type { Notification, NotificationKind, NotificationOptions } from './comp
 
 // Re-exports for convenience
 export { modalManager } from './components/modal/useModalManager'
-export type { ModalBoxConfig, ModalInputConfig } from './components/modal/types'
+export type { ModalBoxConfig, ModalInputConfig, ModalPosition, PositionPreset } from './components/modal/types'
 export type { TElementSize, TFormFieldProps, TOption } from './components/types'
 export type { TSelectProps } from './components/TSelect.vue'
 export type { TButtonVariant, TButtonSize } from './components/TButton.vue'
 export type { TButtonGroupOption, TButtonGroupMode, TButtonGroupValue, TButtonGroupModel } from './components/TButtonGroup.vue'
-export type { TSidebarExpandMode } from './components/TSidebar.vue'
+export type { TSidebarExpandMode, TSidebarCollapseControl } from './components/TSidebar.vue'
 export type { TTabsVariant, TTabsSize, TTabsAlign, TTabValue, TTabItem } from './components/TTabs.vue'
 export type {
   TDatePickerMode,
@@ -34,6 +36,7 @@ export type {
   TTableSort,
   TTableSortDirection,
 } from './components/TTable.vue'
+export type { TDataQuery, TDataPage, TDataSource } from './components/TDataTable.vue'
 
 // Named component exports (tree-shakeable) — single source of truth lives in registry.ts
 export {
@@ -62,10 +65,12 @@ export {
   TNotifications,
   TFormField,
   TTable,
+  TDataTable,
   TLoadingOverlay,
   TTree,
   TEmpty,
   TBadge,
+  TAvatar,
   TCollapseTransition,
   TCard,
   TCheckbox,
@@ -76,6 +81,10 @@ export {
   TInfoTip,
   TLogPane,
   TPathCrumbs,
+  TBreadcrumbs,
+  TMetaStrip,
+  TActionBar,
+  TAppBar,
   TFileTree,
 } from './components/registry'
 
@@ -94,6 +103,10 @@ export type { TCopyChipProps } from './components/TCopyChip.vue'
 export type { TInfoTipProps } from './components/TInfoTip.vue'
 export type { TLogPaneProps, TLogLine } from './components/TLogPane.vue'
 export type { TPathCrumbsProps } from './components/TPathCrumbs.vue'
+export type { TAvatarProps } from './components/TAvatar.vue'
+export type { TBreadcrumbsItem, TBreadcrumbsProps } from './components/TBreadcrumbs.vue'
+export type { TMetaStripProps, TMetaStripItem } from './components/TMetaStrip.vue'
+export type { TActionBarItem } from './components/TActionBar.vue'
 export type { TFileTreeProps } from './components/TFileTree.vue'
 export type { TPathNode } from './components/path-tree'
 export { buildPathTree, mergeChains, findPath, folderKeys, countFiles } from './components/path-tree'

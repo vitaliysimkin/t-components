@@ -13,7 +13,11 @@ export type PositionPreset =
   | "top-right" 
   | "bottom-left" 
   | "bottom-right" 
-  | "center";
+  | "center"
+  /** centred horizontally; the top edge 30% down the free height (the optical centre, a bit above the middle) */
+  | "upper"
+  /** centred horizontally; the top edge at 12vh (48…120px), so the box grows down and does not jump */
+  | "top";
 
 export type ModalPosition = Position | PositionPreset;
 export interface ResizeOptions {
@@ -49,10 +53,11 @@ export interface ModalInputConfig {
 
 
 export const DEFAULT_MODAL_BOX_CONFIG: ModalBoxConfig = {
-  size: { width: 400, height: 'min-content' },
-  minSize: { width: 200, height: 150 },
+  // The box fits its content: at least 400px (never wider than the viewport), wider when the content asks for it.
+  size: { width: 'min-content', height: 'min-content' },
+  minSize: { width: 'min(400px, 90vw)', height: 150 },
   maxSize: { width: "90vw", height: "90vh" },
-  position: "center",
+  position: "top",
   draggable: true,
   resizable: true,
   closable: true,

@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { TActionBar, TSwitch } from '@vitaliysimkin/t-components'
+
+const compact = ref(false)
+const last = ref('')
+const items = [
+  { id: 'save', label: 'Save', icon: 'ticon:check', primary: true, action: () => (last.value = 'Save') },
+  { id: 'copy', label: 'Copy', icon: 'ticon:copy', primary: true, action: () => (last.value = 'Copy') },
+  { id: 'export', label: 'Export', action: () => (last.value = 'Export') },
+  { id: 'archive', label: 'Archive', disabled: true, action: () => (last.value = 'Archive') },
+  { id: 'delete', label: 'Delete', danger: true, action: () => (last.value = 'Delete') },
+]
+</script>
+
+<template>
+  <TSwitch
+    v-model="compact"
+    label="compact"
+  />
+  <TActionBar
+    :items="items"
+    :compact="compact"
+  >
+    <span>Last: {{ last || '—' }}</span>
+  </TActionBar>
+</template>

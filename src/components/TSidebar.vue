@@ -18,7 +18,7 @@
     <div class="t-sidebar__frame">
       <!-- expandMode="handle": round toggle on the panel edge, shown on hover / keyboard focus. -->
       <button
-        v-if="expandMode === 'handle'"
+        v-if="expandMode === 'handle' && collapseControl === 'handle'"
         type="button"
         class="t-sidebar__handle"
         :aria-label="collapsed ? toggleLabel.expand : toggleLabel.collapse"
@@ -185,6 +185,41 @@
             :collapsed="shut"
           />
         </div>
+
+        <!-- collapseControl="footer": the last row of the panel. -->
+        <button
+          v-if="collapseControl === 'footer'"
+          type="button"
+          class="t-sidebar__collapse"
+          :style="{ '--n': collapseN }"
+          :aria-label="collapsed ? toggleLabel.expand : toggleLabel.collapse"
+          :title="shut ? toggleLabel.expand : undefined"
+          :aria-expanded="!collapsed"
+          :aria-controls="panelId"
+          @click.stop="toggle"
+        >
+          <svg
+            class="t-sidebar__nav-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect
+              width="18"
+              height="18"
+              x="3"
+              y="3"
+              rx="2"
+            />
+            <path d="M9 3v18" />
+            <path :d="collapsed ? 'm14 9 3 3-3 3' : 'm16 15-3-3 3-3'" />
+          </svg>
+          <span class="t-sidebar__nav-text t-sidebar__text">{{ toggleLabel.collapse }}</span>
+        </button>
       </div>
 
       <span
@@ -227,6 +262,14 @@ export interface TSidebarToggleLabel {
  */
 export type TSidebarExpandMode = 'handle' | 'peek'
 
+/**
+ * The collapse / expand control:
+ * - `handle` — the edge handle of `expandMode="handle"` (default);
+ * - `footer` — a button in the last row of the panel, with the label while expanded and the icon only while collapsed;
+ * - `none` — no control.
+ */
+export type TSidebarCollapseControl = 'handle' | 'footer' | 'none'
+
 export interface TSidebarProps {
   collapsed?: boolean
   expandedWidth?: string
@@ -243,6 +286,7 @@ export interface TSidebarProps {
   expandOnBodyClick?: boolean
   toggleLabel?: Partial<TSidebarToggleLabel>
   expandMode?: TSidebarExpandMode
+  collapseControl?: TSidebarCollapseControl
   /**
    * Enable when TSidebar is embedded inside a parent with its own scroll context
    * (e.g. an examples page, modal, or nested panel). Default mode (`false`) pins
@@ -266,6 +310,7 @@ const props = withDefaults(defineProps<TSidebarProps>(), {
   persistent: false,
   expandOnBodyClick: true,
   expandMode: 'handle',
+  collapseControl: 'handle',
   nested: false
 })
 
@@ -310,6 +355,13 @@ const groups = computed<MenuGroup[]>(() => {
   return out
 })
 
+/** Stagger index of the collapse row (collapseControl="footer"): the row after the last menu row. */
+const collapseN = computed(() => {
+  const items = groups.value[groups.value.length - 1]?.items
+  const last = items?.[items.length - 1]
+  return last ? last.n + 1 : 1
+})
+
 const isMenuItemActive = (item: MenuItem) => {
   const currentPath = route.value.path
 
@@ -328,7 +380,10 @@ const isMenuItemActive = (item: MenuItem) => {
 const card = ref<{ y: number; h: number } | null>(null)
 const placeCard = () => {
   const el = nav.value?.querySelector<HTMLElement>('.t-sidebar__nav-item--active, .t-sidebar__nav-item.router-link-active')
-  card.value = el ? { y: el.offsetTop, h: el.offsetHeight } : null
+  // fractional (getBoundingClientRect, not the rounded offsetTop / offsetHeight), so the card sits exactly on the row at any zoom
+  const box = nav.value?.getBoundingClientRect()
+  const r = el?.getBoundingClientRect()
+  card.value = el && box && r ? { y: r.top - box.top, h: r.height } : null
 }
 // Re-measure when the nav is shown (mounted under display: none) or its rows change height.
 let resizeObserver: ResizeObserver | undefined
@@ -446,9 +501,16 @@ watch(
   --t-sidebar-expanded-w: 200px;
   --t-sidebar-header-padding: var(--t-space-3);
   --t-sidebar-content-padding: var(--t-space-2);
+  /* Consumer vars (unset by default): --t-sidebar-header-h (exact brand row height including its bottom line, auto)
+     and --t-sidebar-header-border (that line, none), e.g. var(--t-shell-header-height) to align it with a page header. */
   --t-sidebar-border-w: 1px;
   --t-sidebar-collapsed-w: calc(var(--t-sidebar-header-padding) * 2 + var(--t-sidebar-border-w) + var(--header-icon-size));
   --t-sidebar-icon-center-left: calc((var(--t-sidebar-collapsed-w) - var(--t-sidebar-border-w)) / 2);
+  /* The height of a row (menu item, collapse row, active card): the width of its chip in the rail, so the chip is square at
+     any zoom (the height no longer follows the text line box). */
+  --t-sidebar-item-size: calc(var(--t-sidebar-collapsed-w) - var(--t-sidebar-content-padding) * 2);
+  /* The gap between two rows of the menu. */
+  --t-sidebar-item-gap: 2px;
   /* Visible width of the panel and the clipped-off rest. */
   --t-sidebar-w: var(--t-sidebar-expanded-w);
   --t-sidebar-cut: calc(var(--t-sidebar-expanded-w) - var(--t-sidebar-w));
@@ -550,7 +612,7 @@ watch(
   bottom: 0;
   left: calc(var(--t-sidebar-expanded-w) - var(--t-sidebar-border-w));
   width: var(--t-sidebar-border-w);
-  background: var(--t-color-border);
+  background: var(--t-sidebar-edge-color);
   pointer-events: none;
   transform: translateX(var(--t-sidebar-shift));
   transition: transform var(--t-duration-slow) var(--t-ease);
@@ -638,15 +700,22 @@ watch(
 */
 .t-sidebar__head {
   flex-shrink: 0;
+  box-sizing: border-box;
   width: var(--t-sidebar-w);
+  height: var(--t-sidebar-header-h, auto);
+  border-bottom: var(--t-sidebar-header-border, none);
 }
 
 /* Header — logo, optional label, pin (expandMode="peek") */
 .t-sidebar__header {
   display: flex;
   align-items: center;
+  box-sizing: border-box;
   width: var(--t-sidebar-expanded-w);
+  height: 100%;
   padding: var(--t-sidebar-header-padding);
+  /* 0 once --t-sidebar-header-h is set (any length >= 1px). */
+  padding-block: max(0px, var(--t-sidebar-header-padding) - var(--t-sidebar-header-h, 0px) * 1000);
   gap: var(--t-space-3);
 }
 
@@ -729,7 +798,7 @@ watch(
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--t-sidebar-item-gap);
 }
 
 /* Group heading: small caps label; collapsed, a short divider grows in its place */
@@ -748,7 +817,7 @@ watch(
 }
 
 .t-sidebar__group-title:first-child {
-  margin-top: 2px;
+  margin-top: var(--t-sidebar-item-gap);
 }
 
 .t-sidebar__group-title::after {
@@ -785,7 +854,10 @@ watch(
   align-items: center;
   min-width: 0;
   gap: var(--t-space-3);
-  padding: var(--t-space-2)
+  box-sizing: border-box;
+  height: var(--t-sidebar-item-size);
+  flex-shrink: 0;
+  padding: 0
       calc(var(--t-sidebar-icon-center-left) - var(--t-sidebar-content-padding) - var(--nav-icon-size) / 2);
   color: var(--t-color-text-muted);
   text-decoration: none;
@@ -904,7 +976,7 @@ watch(
 /* After the menu (slot-only): the visible width of the rows. */
 .t-sidebar__nav-start {
   width: calc(var(--t-sidebar-w) - var(--t-sidebar-content-padding) * 2 - var(--t-sidebar-border-w));
-  margin-bottom: 2px;
+  margin-bottom: var(--t-sidebar-item-gap);
 }
 
 .t-sidebar__nav-end {
@@ -917,6 +989,45 @@ watch(
   width: var(--t-sidebar-w);
   flex-shrink: 0;
   border-top: 1px solid var(--t-color-border);
+}
+
+/* Collapse row (collapseControl="footer"): a menu item (the same box, icon, colours, states and rail clip as .t-sidebar__nav-item). */
+.t-sidebar__collapse {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--t-space-3);
+  box-sizing: border-box;
+  width: calc(var(--t-sidebar-expanded-w) - var(--t-sidebar-content-padding) * 2);
+  margin: 0 var(--t-sidebar-content-padding) var(--t-sidebar-content-padding);
+  height: var(--t-sidebar-item-size);
+  padding: 0
+      calc(var(--t-sidebar-icon-center-left) - var(--t-sidebar-content-padding) - var(--nav-icon-size) / 2);
+  border: none;
+  border-radius: var(--t-radius-default);
+  background: transparent;
+  color: var(--t-color-text-muted);
+  font-family: var(--t-font-ui);
+  font-size: var(--t-font-size-default);
+  font-weight: var(--t-font-weight-medium);
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+  clip-path: inset(0 var(--t-sidebar-cut) 0 0 round var(--t-radius-default));
+  transition:
+    clip-path var(--t-duration-slow) var(--t-ease),
+    background-color var(--t-duration) var(--t-ease),
+    color var(--t-duration) var(--t-ease);
+}
+
+.t-sidebar__collapse:hover {
+  background: var(--t-color-hover);
+  color: var(--t-color-text);
+}
+
+.t-sidebar__collapse:focus-visible {
+  outline: 2px solid var(--t-color-focus-ring);
+  outline-offset: -2px;
 }
 
 /* Scrollbar styling */

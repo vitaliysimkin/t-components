@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import Icon from './TIcon.vue'
 import Button from './TButton.vue'
 import type { TElementSize } from './types'
@@ -57,6 +57,12 @@ const props = withDefaults(
      * and grows to the width of its columns.
      */
     stickyHeader?: boolean
+    /**
+     * Fills the height of its parent (a flex column or a box with a height): the rows scroll inside the table, the header
+     * row and the pager stay in place, outside the scroll box (no row ever passes under the header; the vertical scrollbar
+     * runs only along the rows). Fixed layout: a column without a width shares the rest.
+     */
+    fill?: boolean
     /** Keys of the rows whose `expanded` slot is shown in a full-width row under them. */
     expanded?: TTablePrimaryKey[]
     /**
@@ -83,6 +89,7 @@ const props = withDefaults(
     nextLabel: 'Next',
     pageLabel: 'Page',
     stickyHeader: false,
+    fill: false,
     expanded: () => [],
     resizable: false,
     widths: undefined,
@@ -94,6 +101,7 @@ const emit = defineEmits<{
   (e: 'update:sort', value: TTableSort | null): void
   (e: 'update:selection', value: TTablePrimaryKey[]): void
   (e: 'row-click', row: T, index: number): void
+  (e: 'row-dblclick', row: T, index: number): void
   (e: 'update:offset', value: number): void
   (e: 'update:widths', value: Record<string, number>): void
 }>()
@@ -288,7 +296,39 @@ function goNext() {
 }
 
 // --- Column resize ---
+const rootEl = ref<HTMLElement | null>(null)
 const tableEl = ref<HTMLTableElement | null>(null)
+
+// --- Fill: the header row in its own table above the scroll box (the thead is teleported there), the same colgroup and
+// width; it follows the horizontal scroll and leaves room for the vertical scrollbar of the box. ---
+const headId = `t-table-head-${useId()}`
+const scrollEl = ref<HTMLElement | null>(null)
+const headEl = ref<HTMLElement | null>(null)
+const gutter = ref(0)
+function syncHead() {
+  const box = scrollEl.value
+  if (!box) return
+  gutter.value = box.offsetWidth - box.clientWidth
+  if (headEl.value) headEl.value.scrollLeft = box.scrollLeft
+}
+let boxObserver: ResizeObserver | undefined
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !scrollEl.value) return
+  boxObserver = new ResizeObserver(() => {
+    const w = scrollEl.value?.clientWidth ?? 0
+    if (w !== lastBoxWidth) {
+      lastBoxWidth = w
+      measureWidths()
+    }
+    syncHead()
+  })
+  boxObserver.observe(scrollEl.value)
+  if (tableEl.value) boxObserver.observe(tableEl.value)
+  lastBoxWidth = scrollEl.value.clientWidth
+  measureWidths()
+  syncHead()
+})
+onBeforeUnmount(() => boxObserver?.disconnect())
 const widthState = ref<Record<string, number>>({ ...props.widths })
 watch(
   () => props.widths,
@@ -299,24 +339,88 @@ watch(
 const resizingKey = ref<string | null>(null)
 let resizedJustNow = false
 
-/** Fixed layout once every column has a width in px; otherwise the browser lays out as before. */
+/** Fill: the widths the browser gives the columns without a width of the user (measured, see `measureWidths`). */
+const autoWidths = ref<Record<string, number>>({})
+/** Width in px of a column: the user's (resizable), else the measured one (fill). */
+function pxOf(key: string): number {
+  const own = props.resizable ? widthState.value[key] : undefined
+  return own && own > 0 ? own : (props.fill ? autoWidths.value[key] ?? 0 : 0)
+}
+/** Fixed layout once every column has a width in px; otherwise the browser lays out as before. Each column keeps its
+ *  width: the table is as wide as their sum and the last, empty column takes the rest of the box. */
 const fixedLayout = computed(
-  () => props.resizable && props.columns.length > 0 && props.columns.every((c) => (widthState.value[c.key] ?? 0) > 0)
+  () => props.columns.length > 0 && (props.resizable || props.fill) && props.columns.every((c) => pxOf(c.key) > 0)
 )
 const tableStyle = computed(() => {
   if (!fixedLayout.value) return undefined
-  const sum = props.columns.reduce((n, c) => n + (widthState.value[c.key] ?? 0), 0)
+  const sum = props.columns.reduce((n, c) => n + pxOf(c.key), 0)
   return { width: props.selectable ? `calc(${sum}px + 2.25rem)` : `${sum}px` }
 })
+const colspan = computed(() => props.columns.length + (props.selectable ? 1 : 0) + (fixedLayout.value ? 1 : 0))
 
 function colStyle(column: TTableColumn<T>) {
-  const px = props.resizable ? widthState.value[column.key] : undefined
+  const px = pxOf(column.key)
   if (px) return { width: `${px}px` }
   return column.width ? { width: column.width } : undefined
 }
 
+/** Fill: the header and the rows are two tables, so the widths must be px. The browser lays the rows out once with a copy
+ *  of the header row among them (each column at least as wide as its header and its widest cell, all together the box),
+ *  and these widths are kept for the columns the user has not resized. Before the paint, so nothing jumps. */
+function measureWidths() {
+  const table = tableEl.value
+  const headRow = rootEl.value?.querySelector<HTMLTableRowElement>('.t-table__head thead > tr')
+  if (!props.fill || !table || !headRow) return
+  const open = props.columns.filter((c) => !(props.resizable && (widthState.value[c.key] ?? 0) > 0))
+  if (!open.length) return
+  const cols = Array.from(table.querySelectorAll<HTMLElement>(':scope > colgroup > col'))
+  const saved = { layout: table.style.tableLayout, width: table.style.width, cols: cols.map((c) => c.style.width) }
+  table.style.tableLayout = 'auto'
+  table.style.width = '100%'
+  for (const col of cols) {
+    const column = props.columns.find((c) => c.key === col.dataset.column)
+    if (!column) col.style.width = col.classList.contains('t-table__col--rest') ? '0' : col.style.width
+    else if (open.includes(column)) col.style.width = column.width ?? ''
+  }
+  const copy = headRow.cloneNode(true) as HTMLTableRowElement
+  copy.setAttribute('aria-hidden', 'true')
+  const body = table.tBodies[0] ?? table
+  body.insertBefore(copy, body.firstChild)
+  const next: Record<string, number> = {}
+  for (const th of Array.from(copy.querySelectorAll<HTMLElement>('th[data-column]'))) {
+    next[th.dataset.column!] = Math.ceil(th.getBoundingClientRect().width)
+  }
+  const select = copy.querySelector<HTMLElement>('.t-table__th--select')?.getBoundingClientRect().width ?? 0
+  copy.remove()
+  // whole px, together exactly the box (the empty last column may have taken a share): the open columns get the
+  // difference in proportion; nothing goes below its header
+  const room = Math.floor(table.parentElement!.clientWidth - select)
+  const used = props.columns.reduce((n, c) => n + (next[c.key] ?? 0), 0)
+  const openSum = open.reduce((n, c) => n + (next[c.key] ?? 0), 0)
+  if (openSum > 0 && used !== room) {
+    let left = room - used
+    open.forEach((c, i) => {
+      const share = i === open.length - 1 ? left : Math.round(((room - used) * (next[c.key] ?? 0)) / openSum)
+      const w = Math.max(minWidthOf(c), (next[c.key] ?? 0) + share)
+      left -= w - (next[c.key] ?? 0)
+      next[c.key] = w
+    })
+  }
+  table.style.tableLayout = saved.layout
+  table.style.width = saved.width
+  cols.forEach((c, i) => (c.style.width = saved.cols[i] ?? ''))
+  const same = props.columns.every((c) => autoWidths.value[c.key] === next[c.key])
+  if (!same) autoWidths.value = next
+}
+watch(
+  () => [props.fill, props.columns, displayRows.value, props.loading, widthState.value],
+  () => measureWidths(),
+  { flush: 'post' }
+)
+let lastBoxWidth = 0
+
 function headerCells(): HTMLElement[] {
-  return Array.from(tableEl.value?.querySelectorAll<HTMLElement>(':scope > thead > tr > th[data-column]') ?? [])
+  return Array.from(rootEl.value?.querySelectorAll<HTMLElement>('thead > tr > th[data-column]') ?? [])
 }
 
 function headerCell(key: string): HTMLElement | undefined {
@@ -325,11 +429,10 @@ function headerCell(key: string): HTMLElement | undefined {
 
 /** Current width of a column; at the first resize every column keeps the width it has on screen. */
 function freezeWidths() {
-  if (fixedLayout.value) return
   const next = { ...widthState.value }
   for (const th of headerCells()) {
     const key = th.dataset.column!
-    if (!((next[key] ?? 0) > 0)) next[key] = Math.round(th.getBoundingClientRect().width)
+    if (!((next[key] ?? 0) > 0)) next[key] = pxOf(key) || Math.round(th.getBoundingClientRect().width)
   }
   widthState.value = next
 }
@@ -412,7 +515,14 @@ function onResizeFit(column: TTableColumn<T>) {
   table.style.width = 'max-content'
   table.style.minWidth = '0'
   if (col) col.style.width = ''
-  const natural = th.getBoundingClientRect().width
+  // fill: the header is in its own table; the widest body cell of the column, at least the header content
+  const index = props.columns.indexOf(column) + (props.selectable ? 1 : 0) + 1
+  const cells = props.fill
+    ? Array.from(table.querySelectorAll<HTMLElement>(`:scope > tbody > tr.t-table__tr > td:nth-child(${index})`))
+    : []
+  const natural = props.fill
+    ? Math.max(minWidthOf(column), ...cells.map((c) => c.getBoundingClientRect().width))
+    : th.getBoundingClientRect().width
   table.style.tableLayout = saved.layout
   table.style.width = saved.width
   table.style.minWidth = saved.minWidth
@@ -425,18 +535,54 @@ function onResizeFit(column: TTableColumn<T>) {
 
 <template>
   <div
+    ref="rootEl"
     class="t-table"
     :class="[
       `size-${props.size}`,
       {
         'is-sticky-header': props.stickyHeader,
+        'is-fill': props.fill,
         'is-resizable': props.resizable,
         'is-fixed-layout': fixedLayout,
         'is-resizing': resizingKey !== null
       }
     ]"
   >
-    <div class="t-table__scroll">
+    <div
+      v-if="props.fill"
+      ref="headEl"
+      class="t-table__head"
+      :style="{ paddingRight: `${gutter}px` }"
+    >
+      <table
+        :id="headId"
+        class="t-table__el"
+        role="presentation"
+        :style="tableStyle"
+      >
+        <colgroup>
+          <col
+            v-if="props.selectable"
+            class="t-table__col--select"
+          >
+          <col
+            v-for="column in props.columns"
+            :key="column.key"
+            :data-column="column.key"
+            :style="colStyle(column)"
+          >
+          <col
+            v-if="fixedLayout"
+            class="t-table__col--rest"
+          >
+        </colgroup>
+      </table>
+    </div>
+    <div
+      ref="scrollEl"
+      class="t-table__scroll"
+      @scroll="syncHead"
+    >
       <table
         ref="tableEl"
         class="t-table__el"
@@ -454,75 +600,90 @@ function onResizeFit(column: TTableColumn<T>) {
             :data-column="column.key"
             :style="colStyle(column)"
           >
+          <col
+            v-if="fixedLayout"
+            class="t-table__col--rest"
+          >
         </colgroup>
-        <thead>
-          <tr>
-            <th
-              v-if="props.selectable"
-              class="t-table__th t-table__th--select"
-              scope="col"
-            >
-              <input
-                ref="masterCheckboxRef"
-                type="checkbox"
-                class="t-table__checkbox"
-                :checked="allSelected"
-                :aria-label="allSelected ? 'Deselect all rows' : 'Select all rows'"
-                @change="toggleAll(($event.target as HTMLInputElement).checked)"
+        <Teleport
+          :to="`#${headId}`"
+          :disabled="!props.fill"
+          defer
+        >
+          <thead>
+            <tr>
+              <th
+                v-if="props.selectable"
+                class="t-table__th t-table__th--select"
+                scope="col"
               >
-            </th>
-            <th
-              v-for="(column, columnIndex) in props.columns"
-              :key="column.key"
-              role="columnheader"
-              scope="col"
-              class="t-table__th"
-              :class="[
-                `align-${column.align || 'left'}`,
-                { 'is-sortable': column.sortable, 'is-resize-edge': resizingKey === column.key }
-              ]"
-              :data-column="column.key"
-              :aria-sort="ariaSort(column)"
-              @click="onHeaderClick(column)"
-            >
-              <slot
-                :name="`header-${column.key}`"
-                :column="column"
+                <input
+                  ref="masterCheckboxRef"
+                  type="checkbox"
+                  class="t-table__checkbox"
+                  :checked="allSelected"
+                  :aria-label="allSelected ? 'Deselect all rows' : 'Select all rows'"
+                  @change="toggleAll(($event.target as HTMLInputElement).checked)"
+                >
+              </th>
+              <th
+                v-for="(column, columnIndex) in props.columns"
+                :key="column.key"
+                role="columnheader"
+                scope="col"
+                class="t-table__th"
+                :class="[
+                  `align-${column.align || 'left'}`,
+                  { 'is-sortable': column.sortable, 'is-resize-edge': resizingKey === column.key }
+                ]"
+                :data-column="column.key"
+                :aria-sort="ariaSort(column)"
+                @click="onHeaderClick(column)"
               >
-                <span class="t-table__th-content">
-                  <span class="t-table__th-label">{{ column.label }}</span>
-                  <Icon
-                    v-if="column.sortable"
-                    :key="sortIcon(column)"
-                    :icon="sortIcon(column)"
-                    class="t-table__sort-icon"
-                    :class="{ 'is-active': props.sort?.key === column.key }"
-                    aria-hidden="true"
-                  />
-                </span>
-              </slot>
-              <span
-                v-if="props.resizable"
-                class="t-table__resizer"
-                :class="{ 'is-active': resizingKey === column.key, 'is-edge': columnIndex === props.columns.length - 1 }"
-                role="separator"
-                aria-orientation="vertical"
-                :aria-label="props.resizeLabel"
-                :aria-valuenow="widthState[column.key]"
-                tabindex="0"
-                @pointerdown="onResizeStart(column, $event)"
-                @dblclick.stop="onResizeFit(column)"
-                @keydown="onResizeKey(column, $event)"
-                @click.stop
+                <slot
+                  :name="`header-${column.key}`"
+                  :column="column"
+                >
+                  <span class="t-table__th-content">
+                    <span class="t-table__th-label">{{ column.label }}</span>
+                    <Icon
+                      v-if="column.sortable"
+                      :key="sortIcon(column)"
+                      :icon="sortIcon(column)"
+                      class="t-table__sort-icon"
+                      :class="{ 'is-active': props.sort?.key === column.key }"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </slot>
+                <span
+                  v-if="props.resizable"
+                  class="t-table__resizer"
+                  :class="{ 'is-active': resizingKey === column.key, 'is-edge': columnIndex === props.columns.length - 1 }"
+                  role="separator"
+                  aria-orientation="vertical"
+                  :aria-label="props.resizeLabel"
+                  :aria-valuenow="widthState[column.key]"
+                  tabindex="0"
+                  @pointerdown="onResizeStart(column, $event)"
+                  @dblclick.stop="onResizeFit(column)"
+                  @keydown="onResizeKey(column, $event)"
+                  @click.stop
+                />
+              </th>
+              <th
+                v-if="fixedLayout"
+                class="t-table__th t-table__rest"
+                aria-hidden="true"
               />
-            </th>
-          </tr>
-        </thead>
+            </tr>
+          </thead>
+        </Teleport>
         <tbody>
           <template v-if="props.loading">
             <tr class="t-table__state-row is-loading">
               <td
-                :colspan="props.columns.length + (props.selectable ? 1 : 0)"
+                :colspan="colspan"
                 class="t-table__state-cell"
               >
                 <slot name="loading">
@@ -534,7 +695,7 @@ function onResizeFit(column: TTableColumn<T>) {
           <template v-else-if="isEmpty">
             <tr class="t-table__state-row">
               <td
-                :colspan="props.columns.length + (props.selectable ? 1 : 0)"
+                :colspan="colspan"
                 class="t-table__state-cell"
               >
                 <slot name="empty">
@@ -557,6 +718,7 @@ function onResizeFit(column: TTableColumn<T>) {
                 }"
                 :aria-expanded="$slots.expanded ? isExpanded(row) : undefined"
                 @click="onRowClick(row, index)"
+                @dblclick="emit('row-dblclick', row, index)"
               >
                 <td
                   v-if="props.selectable"
@@ -586,13 +748,18 @@ function onResizeFit(column: TTableColumn<T>) {
                     {{ getCellValue(row, column) ?? '' }}
                   </slot>
                 </td>
+                <td
+                  v-if="fixedLayout"
+                  class="t-table__td t-table__rest"
+                  aria-hidden="true"
+                />
               </tr>
               <tr
                 v-if="$slots.expanded && isExpanded(row)"
                 class="t-table__details-row"
               >
                 <td
-                  :colspan="props.columns.length + (props.selectable ? 1 : 0)"
+                  :colspan="colspan"
                   class="t-table__details-cell"
                 >
                   <slot
@@ -665,15 +832,19 @@ function onResizeFit(column: TTableColumn<T>) {
   font-size: var(--t-font-size-default);
   background: var(--t-color-surface);
   border: 1px solid var(--t-color-border);
-  border-radius: var(--t-radius-large);
+  /* --t-table-radius: the corner radius (set it from outside, e.g. a nested radius --t-radius-nested) */
+  border-radius: var(--t-table-radius, var(--t-radius-large));
   overflow: hidden;
 }
 
-.t-table.size-mini { font-size: var(--t-font-size-mini); --t-table-row-h: var(--t-control-h-mini); }
-.t-table.size-small { font-size: var(--t-font-size-small); --t-table-row-h: var(--t-control-h-small); }
-.t-table.size-default { --t-table-row-h: var(--t-control-h-default); }
-.t-table.size-medium { font-size: var(--t-font-size-medium); --t-table-row-h: var(--t-control-h-medium); }
-.t-table.size-large { font-size: var(--t-font-size-large); --t-table-row-h: var(--t-control-h-large); }
+/* The size of every table can be overridden from outside (data-t-table-size="comfortable", theme.css): --t-table-font, --t-table-row-height,
+   --t-table-cell-pad, --t-table-pager-h, --t-table-pager-font, --t-table-pager-btn, --t-table-tag-font, --t-table-tag-pad;
+   unset, the size prop applies. */
+.t-table.size-mini { font-size: var(--t-table-font, var(--t-font-size-mini)); --t-table-row-h: var(--t-table-row-height, var(--t-control-h-mini)); }
+.t-table.size-small { font-size: var(--t-table-font, var(--t-font-size-small)); --t-table-row-h: var(--t-table-row-height, var(--t-control-h-small)); }
+.t-table.size-default { font-size: var(--t-table-font, var(--t-font-size-default)); --t-table-row-h: var(--t-table-row-height, var(--t-control-h-default)); }
+.t-table.size-medium { font-size: var(--t-table-font, var(--t-font-size-medium)); --t-table-row-h: var(--t-table-row-height, var(--t-control-h-medium)); }
+.t-table.size-large { font-size: var(--t-table-font, var(--t-font-size-large)); --t-table-row-h: var(--t-table-row-height, var(--t-control-h-large)); }
 
 .t-table__scroll {
   width: 100%;
@@ -700,6 +871,12 @@ function onResizeFit(column: TTableColumn<T>) {
   text-overflow: ellipsis;
 }
 
+/* The empty last column: the rest of the box, so a resize changes only its own column. */
+.t-table__th.t-table__rest,
+.t-table__td.t-table__rest {
+  padding: 0;
+}
+
 .t-table.is-resizing {
   cursor: col-resize;
   user-select: none;
@@ -713,7 +890,7 @@ function onResizeFit(column: TTableColumn<T>) {
   width: 9px;
   cursor: col-resize;
   touch-action: none;
-  background: linear-gradient(var(--t-color-border-strong), var(--t-color-border-strong)) center / 2px 50% no-repeat;
+  background: linear-gradient(var(--t-color-border-strong), var(--t-color-border-strong)) center / 1px 50% no-repeat;
   border-radius: var(--t-radius-pill);
 }
 
@@ -751,6 +928,42 @@ function onResizeFit(column: TTableColumn<T>) {
   overflow: visible;
 }
 
+/* Fill: the table is a flex column as high as its parent: the header row (its own table, .t-table__head), the scroll box of the
+   rows, the pager. No row passes under the header, so the header has no fill of its own. Fixed layout: both tables share the
+   colgroup. */
+.t-table.is-fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: clip;
+}
+
+
+.t-table__head {
+  flex: none;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.t-table.is-fill .t-table__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.t-table.is-fill .t-table__footer {
+  flex: none;
+}
+
+/* When the rows scroll inside the table (its scroll box has a height), the vertical scrollbar runs only along the rows:
+   its track starts under the header row (--t-table-head-h, default the row height); the pager is outside the box. */
+.t-table.is-sticky-header .t-table__scroll::-webkit-scrollbar-track:vertical {
+  margin-top: var(--t-table-head-h, var(--t-table-row-h));
+}
+
 .t-table.is-sticky-header .t-table__th {
   position: sticky;
   top: 0;
@@ -777,7 +990,7 @@ function onResizeFit(column: TTableColumn<T>) {
 
 .t-table__th,
 .t-table__td {
-  padding: 0 var(--t-space-3);
+  padding: 0 var(--t-table-cell-pad, var(--t-space-3));
   text-align: left;
   vertical-align: middle;
   box-sizing: border-box;
@@ -816,12 +1029,17 @@ function onResizeFit(column: TTableColumn<T>) {
   gap: var(--t-space-1);
 }
 
+/* The sort arrows show only while the pointer (or the focus) is in the table; the sorted column keeps its arrow. */
 .t-table__sort-icon {
   font-size: 1em;
-  opacity: 0.5;
+  opacity: 0;
   transition: opacity 120ms ease;
 }
-.t-table__sort-icon.is-active {
+.t-table:hover .t-table__sort-icon,
+.t-table:focus-within .t-table__sort-icon {
+  opacity: 0.5;
+}
+.t-table .t-table__sort-icon.is-active {
   opacity: 1;
   animation: t-table-sort-flip var(--t-duration-slow) var(--t-ease);
 }
@@ -948,11 +1166,11 @@ function onResizeFit(column: TTableColumn<T>) {
   align-items: center;
   justify-content: space-between;
   gap: var(--t-space-3);
-  min-height: var(--t-control-h-default);
-  padding: var(--t-space-1) var(--t-space-3);
+  min-height: var(--t-table-pager-h, var(--t-control-h-default));
+  padding: var(--t-space-1) var(--t-table-cell-pad, var(--t-space-3));
   border-top: 1px solid var(--t-color-border);
   color: var(--t-color-text-muted);
-  font-size: var(--t-font-size-small);
+  font-size: var(--t-table-pager-font, var(--t-font-size-small));
   box-sizing: border-box;
 }
 

@@ -136,6 +136,18 @@ import MaxBadgeExampleCode from './badge/MaxBadgeExample.vue?raw'
 import VariantsBadgeExample from './badge/VariantsBadgeExample.vue'
 import VariantsBadgeExampleCode from './badge/VariantsBadgeExample.vue?raw'
 
+// Avatar Examples
+import BasicAvatarExample from './avatar/BasicAvatarExample.vue'
+import BasicAvatarExampleCode from './avatar/BasicAvatarExample.vue?raw'
+import BasicBreadcrumbsExample from './breadcrumbs/BasicBreadcrumbsExample.vue'
+import BasicBreadcrumbsExampleCode from './breadcrumbs/BasicBreadcrumbsExample.vue?raw'
+import BasicMetaStripExample from './meta-strip/BasicMetaStripExample.vue'
+import BasicMetaStripExampleCode from './meta-strip/BasicMetaStripExample.vue?raw'
+import BasicActionBarExample from './action-bar/BasicActionBarExample.vue'
+import BasicActionBarExampleCode from './action-bar/BasicActionBarExample.vue?raw'
+import BasicAppBarExample from './app-bar/BasicAppBarExample.vue'
+import BasicAppBarExampleCode from './app-bar/BasicAppBarExample.vue?raw'
+
 // CollapseTransition Examples
 import CollapseTransitionExample from './collapse-transition/CollapseTransitionExample.vue'
 import CollapseTransitionExampleCode from './collapse-transition/CollapseTransitionExample.vue?raw'
@@ -707,6 +719,54 @@ export const elements: Element[] = [
     ]
   },
   {
+    label: 'TBreadcrumbs',
+    slug: 'breadcrumbs',
+    icon: 'material-symbols-light:chevron-right',
+    components: [
+      {
+        component: BasicBreadcrumbsExample,
+        code: BasicBreadcrumbsExampleCode,
+        label: 'Basic Usage'
+      }
+    ]
+  },
+  {
+    label: 'TMetaStrip',
+    slug: 'meta-strip',
+    icon: 'material-symbols-light:info-outline',
+    components: [
+      {
+        component: BasicMetaStripExample,
+        code: BasicMetaStripExampleCode,
+        label: 'Basic Meta Strip'
+      }
+    ]
+  },
+  {
+    label: 'TActionBar',
+    slug: 'action-bar',
+    icon: 'material-symbols-light:more-horiz',
+    components: [
+      {
+        component: BasicActionBarExample,
+        code: BasicActionBarExampleCode,
+        label: 'Basic Usage'
+      }
+    ]
+  },
+  {
+    label: 'TAppBar',
+    slug: 'app-bar',
+    icon: 'material-symbols-light:top-panel-open-outline',
+    components: [
+      {
+        component: BasicAppBarExample,
+        code: BasicAppBarExampleCode,
+        label: 'Basic Usage'
+      }
+    ]
+  },
+  {
     label: 'TBottomNav',
     slug: 'bottom-nav',
     icon: 'material-symbols-light:bottom-navigation-outline',
@@ -970,6 +1030,18 @@ export const elements: Element[] = [
         component: VariantsBadgeExample,
         code: VariantsBadgeExampleCode,
         label: 'Variants'
+      }
+    ]
+  },
+  {
+    label: 'TAvatar',
+    slug: 'avatar',
+    icon: 'material-symbols-light:account-circle-outline',
+    components: [
+      {
+        component: BasicAvatarExample,
+        code: BasicAvatarExampleCode,
+        label: 'Basic Avatar'
       }
     ]
   },
@@ -1263,6 +1335,7 @@ export {
   DotBadgeExample,
   MaxBadgeExample,
   VariantsBadgeExample,
+  BasicAvatarExample,
   CollapseTransitionExample,
   CardHeaderPropExample,
   CardHeaderSlotExample,

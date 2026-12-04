@@ -24,6 +24,7 @@ import TInputModalBox from './modal/TInputModalBox.vue'
 import TNotifications from './TNotifications.vue'
 import TFormField from './TFormField.vue'
 import TTable from './TTable.vue'
+import TDataTable from './TDataTable.vue'
 import TLoadingOverlay from './TLoadingOverlay.vue'
 import TTree from './TTree.vue'
 import TEmpty from './TEmpty.vue'
@@ -39,6 +40,11 @@ import TInfoTip from './TInfoTip.vue'
 import TLogPane from './TLogPane.vue'
 import TPathCrumbs from './TPathCrumbs.vue'
 import TFileTree from './TFileTree.vue'
+import TAvatar from './TAvatar.vue'
+import TBreadcrumbs from './TBreadcrumbs.vue'
+import TMetaStrip from './TMetaStrip.vue'
+import TActionBar from './TActionBar.vue'
+import TAppBar from './TAppBar.vue'
 
 export {
   TIcon,
@@ -66,10 +72,12 @@ export {
   TNotifications,
   TFormField,
   TTable,
+  TDataTable,
   TLoadingOverlay,
   TTree,
   TEmpty,
   TBadge,
+  TAvatar,
   TCollapseTransition,
   TCard,
   TCheckbox,
@@ -80,6 +88,10 @@ export {
   TInfoTip,
   TLogPane,
   TPathCrumbs,
+  TBreadcrumbs,
+  TMetaStrip,
+  TActionBar,
+  TAppBar,
   TFileTree,
 }
 
@@ -113,10 +125,12 @@ export const componentRegistry: Record<string, Component> = {
   TNotifications,
   TFormField,
   TTable,
+  TDataTable,
   TLoadingOverlay,
   TTree,
   TEmpty,
   TBadge,
+  TAvatar,
   TCollapseTransition,
   TCard,
   TCheckbox,
@@ -127,5 +141,9 @@ export const componentRegistry: Record<string, Component> = {
   TInfoTip,
   TLogPane,
   TPathCrumbs,
+  TBreadcrumbs,
+  TMetaStrip,
+  TActionBar,
+  TAppBar,
   TFileTree,
 }

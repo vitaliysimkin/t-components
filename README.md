@@ -141,13 +141,13 @@ const { currentTheme, applyTheme } = useTheme()
 </template>
 ```
 
-### Колір акценту
+### Колірні набори
 
-Незалежно від світлої/темної теми можна обрати колір акценту атрибутом `data-t-accent` на `<html>`:
-`terracotta` (за замовчуванням, коли атрибута немає), `blue`, `green`, `violet`, `amber`, `rose`.
+Незалежно від світлої/темної теми можна обрати колірний набір (тло, текст, акцент і статуси) атрибутом `data-t-theme` на `<html>`:
+`studio` (за замовчуванням, коли атрибута немає), `aurora`, `mono`, `paper`, `graphite`, `dim`, `harbor`, `sage`, `dusk`, `contrast`, `cards`. Список із кольорами для превʼю — `T_THEMES`.
 
 ```ts
-document.documentElement.dataset.tAccent = 'blue'
+document.documentElement.dataset.tTheme = 'graphite'
 ```
 
 За замовчанням режим `auto` — підхоплюється `prefers-color-scheme`. Вибір зберігається в `localStorage` під ключем `theme`.
@@ -174,7 +174,9 @@ document.documentElement.dataset.tAccent = 'blue'
 
 Форми: `TButton`, `TButtonGroup`, `TInput`, `TTextarea`, `TSelect`, `TSwitch`, `TTag`, `TDateInput`, `TTimeInput`, `TDateTimeInput`, `TTimePicker`, `TDatePicker`, `TCodeEditor`, `TCopyField`, `TCopyChip`.
 
-Навігація / лейаут: `TTabs`, `TSidebar`, `TDropdown`, `TTooltip`, `TInfoTip`, `TSplitPane`.
+Навігація / лейаут: `TTabs`, `TSidebar`, `TBreadcrumbs`, `TDropdown`, `TActionBar`, `TAppBar`, `TTooltip`, `TInfoTip`, `TSplitPane`, `TAvatar`, `TMetaStrip`.
+
+Таблиці: `TTable`, `TDataTable` (таблиця з джерелом даних: масив або асинхронна функція сторінки, колонки, пейджер, стани завантаження / порожньо / помилка, `refresh()`, збережені сортування й ширини під `storageKey`, `fill` — рядки прокручуються всередині, заголовок і пейджер на місці). Рецепт таблиць у застосунках t-platform: [`docs/tables.md`](https://github.com/vitaliysimkin/t-platform/blob/main/ui/packages/ui/docs/tables.md) у t-platform.
 
 Логи: `TLogPane`, `TLogView` (з `@vitaliysimkin/t-components/code-editor`).
 

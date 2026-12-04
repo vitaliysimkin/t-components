@@ -28,6 +28,20 @@ export function calculateModalPosition(
         return { x: offset, y: windowHeight - containerHeight - offset };
       case "bottom-right":
         return { x: windowWidth - containerWidth - offset, y: windowHeight - containerHeight - offset };
+      case "upper": {
+        const free = Math.max(0, windowHeight - containerHeight);
+        return {
+          x: (windowWidth - containerWidth) / 2,
+          y: Math.max(offset, Math.round(free * 0.3))
+        };
+      }
+      case "top": {
+        const y = Math.min(120, Math.max(48, windowHeight * 0.12));
+        return {
+          x: (windowWidth - containerWidth) / 2,
+          y: Math.max(offset, Math.min(y, windowHeight - containerHeight - offset))
+        };
+      }
       case "center":
         return {
           x: (windowWidth - containerWidth) / 2,

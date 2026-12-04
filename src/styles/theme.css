@@ -111,7 +111,7 @@ html.dark {
   --t-color-bg: var(--t-warm-9);
   --t-color-app-bg: #0f0f0e;
   --t-color-sidebar-bg: #252422;
-  --t-color-surface: var(--t-warm-8);
+  --t-color-surface: var(--t-warm-9);
   --t-color-surface-2: color-mix(in srgb, var(--t-color-bg) 60%, var(--t-color-border));
 
   /* Lines */
@@ -190,61 +190,1941 @@ html.dark {
 }
 
 /* ------------------------------------------------------------------
-   Accent variants — html[data-t-accent="<name>"], independent of light/dark.
-   No attribute (or "terracotta") = default terracotta above.
+   Looks — the ground of an app shell. Defaults keep the plain look;
+   html[data-t-look] / [data-t-backdrop] / [data-t-glass] are set by the app.
    ------------------------------------------------------------------ */
 
-html[data-t-accent="blue"] {
-  --t-color-accent: var(--t-blue-5);
-  --t-color-accent-hover: var(--t-blue-6);
-  --t-color-accent-active: var(--t-blue-7);
-}
-html.dark[data-t-accent="blue"] {
-  --t-color-accent: var(--t-blue-4);
-  --t-color-accent-hover: var(--t-blue-3);
-  --t-color-accent-active: var(--t-blue-2);
-}
-
-html[data-t-accent="green"] {
-  --t-color-accent: var(--t-green-5);
-  --t-color-accent-hover: var(--t-green-6);
-  --t-color-accent-active: var(--t-green-7);
-}
-html.dark[data-t-accent="green"] {
-  --t-color-accent: var(--t-green-4);
-  --t-color-accent-hover: var(--t-green-3);
-  --t-color-accent-active: var(--t-green-2);
+:root {
+  --t-color-canvas: var(--t-color-app-bg);
+  --t-color-shell-bar: transparent;
+  --t-color-shell-line: var(--t-color-border);
+  --t-sidebar-edge-color: var(--t-color-border);
+  --t-app-backdrop: none;
+  --t-app-backdrop-size: cover;
+  --t-backdrop-image:
+    radial-gradient(60% 42% at 28% 100%, #5f7a63 0 60%, transparent 61%),
+    radial-gradient(70% 48% at 86% 100%, #7d8f6c 0 60%, transparent 61%),
+    radial-gradient(30% 22% at 70% 30%, #f3e7c8 0 40%, transparent 70%),
+    linear-gradient(180deg, #a9c0c9 0%, #e3d6bb 70%, #c9b48f 100%);
+  --t-glass-filter: none;
+  --t-glass-mix: 100%;
 }
 
-html[data-t-accent="violet"] {
-  --t-color-accent: var(--t-violet-5);
-  --t-color-accent-hover: var(--t-violet-6);
-  --t-color-accent-active: var(--t-violet-7);
+/* canvas-sheet: the sidebar and the page row lie on one ground, without the sidebar line */
+html[data-t-look] {
+  --t-color-canvas: color-mix(in srgb, var(--t-color-text) 5%, var(--t-color-app-bg));
 }
-html.dark[data-t-accent="violet"] {
-  --t-color-accent: var(--t-violet-4);
-  --t-color-accent-hover: var(--t-violet-3);
-  --t-color-accent-active: var(--t-violet-2);
+html.dark[data-t-look] {
+  --t-color-canvas: color-mix(in srgb, #000000 28%, var(--t-color-app-bg));
 }
-
-html[data-t-accent="amber"] {
-  --t-color-accent: var(--t-amber-5);
-  --t-color-accent-hover: var(--t-amber-6);
-  --t-color-accent-active: var(--t-amber-7);
-}
-html.dark[data-t-accent="amber"] {
-  --t-color-accent: var(--t-amber-4);
-  --t-color-accent-hover: var(--t-amber-3);
-  --t-color-accent-active: var(--t-amber-2);
+html[data-t-look="canvas-sheet"],
+html[data-t-look="brand-tinted"] {
+  --t-color-sidebar-bg: transparent;
+  --t-sidebar-edge-color: transparent;
 }
 
-html[data-t-accent="rose"] {
-  --t-color-accent: var(--t-rose-5);
-  --t-color-accent-hover: var(--t-rose-6);
-  --t-color-accent-active: var(--t-rose-7);
+/* frosted (provisional): the panes show the one ground; no lines (the header and the sidebar have none) */
+html[data-t-look="frosted"] {
+  --t-color-sidebar-bg: transparent;
+  --t-color-shell-line: transparent;
+  --t-sidebar-edge-color: transparent;
 }
-html.dark[data-t-accent="rose"] {
-  --t-color-accent: var(--t-rose-4);
-  --t-color-accent-hover: var(--t-rose-3);
-  --t-color-accent-active: var(--t-rose-2);
+
+/* Shared backdrops (data-t-backdrop): wash and grid follow the tokens; image, landscape and ridges lie under a veil of
+   --t-color-canvas at --t-backdrop-veil* of the set (fitted for any picture). ridges: one photo, the upper part by day,
+   the lower part by night. plain (or no attribute): no picture. */
+:root {
+  --t-backdrop-ridges-day: url("../assets/backdrops/ridges-day.jpg");
+  --t-backdrop-ridges-night: url("../assets/backdrops/ridges-night.jpg");
+}
+html[data-t-backdrop="wash"] {
+  --t-app-backdrop: linear-gradient(135deg,
+    color-mix(in srgb, var(--t-color-info) 10%, transparent),
+    transparent 45%,
+    color-mix(in srgb, var(--t-color-accent) 8%, transparent));
+  --t-app-backdrop-size: auto;
+}
+html[data-t-backdrop="grid"] {
+  --t-app-backdrop: radial-gradient(circle, color-mix(in srgb, var(--t-color-border-strong) 55%, transparent) 1px, transparent 1.5px);
+  --t-app-backdrop-size: 20px 20px;
+}
+html[data-t-backdrop="image"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil), transparent), color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil), transparent)),
+    var(--t-backdrop-image);
+  --t-app-backdrop-size: auto, cover;
+}
+html.light[data-t-backdrop="landscape"] {
+  --t-backdrop-landscape:
+    radial-gradient(60% 42% at 28% 100%, #5f7a63 0 60%, transparent 61%),
+    radial-gradient(70% 48% at 86% 100%, #7d8f6c 0 60%, transparent 61%),
+    radial-gradient(30% 22% at 70% 30%, #f3e7c8 0 40%, transparent 70%),
+    linear-gradient(180deg, #a9c0c9 0%, #e3d6bb 70%, #c9b48f 100%);
+}
+html.dark[data-t-backdrop="landscape"] {
+  --t-backdrop-landscape:
+    radial-gradient(60% 42% at 28% 100%, #0f1512 0 60%, transparent 61%),
+    radial-gradient(70% 48% at 86% 100%, #18211c 0 60%, transparent 61%),
+    radial-gradient(30% 22% at 70% 30%, #59607a 0 40%, transparent 70%),
+    linear-gradient(180deg, #141a2a 0%, #2a2f45 70%, #3a3446 100%);
+}
+html[data-t-backdrop="landscape"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil-landscape), transparent), color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil-landscape), transparent)),
+    var(--t-backdrop-landscape);
+  --t-app-backdrop-size: auto, cover, cover, cover, cover;
+}
+html.light[data-t-backdrop="ridges"] {
+  --t-backdrop-ridges: var(--t-backdrop-ridges-day);
+}
+html.dark[data-t-backdrop="ridges"] {
+  --t-backdrop-ridges: var(--t-backdrop-ridges-night);
+}
+html[data-t-backdrop="ridges"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil-ridges), transparent), color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil-ridges), transparent)),
+    var(--t-backdrop-ridges);
+  --t-app-backdrop-size: auto, cover;
+}
+
+/* Scrollbars, every scroll box, light and dark: a 4px pill in the ink of the set, no track (a 6px gutter, 1px transparent
+   edge). Chromium and Safari: ::-webkit-scrollbar; Firefox: scrollbar-width thin and the same thumb colour. */
+:root {
+  --t-scrollbar-size: 6px;
+  --t-scrollbar-inset: 1px;
+  --t-scrollbar-radius: var(--t-radius-pill);
+  --t-scrollbar-thumb: color-mix(in srgb, var(--t-color-text) 22%, transparent);
+  --t-scrollbar-thumb-hover: color-mix(in srgb, var(--t-color-text) 42%, transparent);
+}
+::-webkit-scrollbar {
+  width: var(--t-scrollbar-size);
+  height: var(--t-scrollbar-size);
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: var(--t-scrollbar-inset) solid transparent;
+  border-radius: var(--t-scrollbar-radius);
+  background: var(--t-scrollbar-thumb) padding-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: var(--t-scrollbar-thumb-hover) padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--t-scrollbar-thumb) transparent;
+  }
+}
+
+/* Comfortable tables (html[data-t-table-size="comfortable"]): every TTable gets 36px rows and header, the default font,
+   12px cell padding, a 40px pager with 28px buttons and slightly larger tags; icons follow the font (1em). Without it, the size
+   prop of each table applies. */
+[data-t-table-size="comfortable"] {
+  --t-table-row-height: var(--t-control-h-medium);
+  --t-table-font: var(--t-font-size-default);
+  --t-table-cell-pad: var(--t-space-3);
+  --t-table-pager-h: var(--t-control-h-large);
+  --t-table-pager-font: var(--t-font-size-default);
+  --t-table-pager-btn: var(--t-control-h-small);
+  --t-table-tag-font: 12px;
+  --t-table-tag-pad: 3px 7px;
+}
+:root[data-t-table-size] .t-table .t-table__pager-btn {
+  --t-btn-height: var(--t-table-pager-btn);
+  --t-btn-font-size: var(--t-table-pager-font);
+}
+:root[data-t-table-size] .t-table .t-table__td .t-tag {
+  font-size: var(--t-table-tag-font);
+  padding: var(--t-table-tag-pad);
+}
+
+/* glass (provisional values): the shell fills turn translucent and blur what is behind them */
+html[data-t-glass] {
+  --t-glass-filter: blur(40px) saturate(1.2);
+  --t-glass-mix: 80%;
+  --t-sheet-bg: color-mix(in srgb, var(--t-color-app-bg) var(--t-glass-mix), transparent);
+}
+
+/* ------------------------------------------------------------------
+   Colour sets — html[data-t-theme="<id>"]: six main colours of light and dark:
+   the sheet (app-bg, surface), the chrome ground (canvas, sidebar-bg, bg), the
+   fills and lines (surface-2, border), the ink (text, text-muted), the second
+   colour (info*, hover) and the accent, plus the statuses. No attribute = studio.
+   The other derived roles (*-plain-bg, status hover/active, neutral, focus-ring,
+   tags) stay the formulas of html.light / html.dark above (mono and harbor set
+   some of them), and the veils of the pictures (--t-backdrop-veil*).
+   [data-t-backdrop="haze"]: soft spots in hues other than the accent; mono,
+   graphite, contrast and cards have no haze. Own variants: ribbons (aurora),
+   ruled (paper), blueprint (graphite), tide (harbor), afterglow (dusk); own
+   day / night pictures drawn in CSS, the veil written in the block: dunes
+   (studio), lights (aurora), fields (paper), sea (harbor), meadow (sage),
+   ridgeline (dusk).
+   Specificity (0,2,1) / (0,3,1) wins over the looks.
+   ------------------------------------------------------------------ */
+
+html.light:not([data-t-theme]),
+html.light[data-t-theme="studio"] {
+  --t-backdrop-veil: 92%;
+  --t-backdrop-veil-landscape: 85%;
+  --t-backdrop-veil-ridges: 86%;
+}
+html.dark:not([data-t-theme]),
+html.dark[data-t-theme="studio"] {
+  --t-backdrop-veil: 88%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 65%;
+}
+
+html.light:not([data-t-theme])[data-t-backdrop="dunes"],
+html.light[data-t-theme="studio"][data-t-backdrop="dunes"] {
+  --t-color-canvas: #f2eef7;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #f2eef7 67%, transparent), color-mix(in srgb, #f2eef7 67%, transparent)),
+    radial-gradient(64% 40% at 24% 100%, #dcc4a0 0 60%, transparent 61%),
+    radial-gradient(72% 46% at 84% 100%, #cbb08a 0 60%, transparent 61%),
+    radial-gradient(16% 12% at 72% 26%, #fbf1dc 0 45%, transparent 75%),
+    linear-gradient(180deg, #cfe3e4 0%, #f1e4cf 75%);
+  --t-app-backdrop-size: auto, cover, cover, cover, cover;
+}
+html.dark:not([data-t-theme])[data-t-backdrop="dunes"],
+html.dark[data-t-theme="studio"][data-t-backdrop="dunes"] {
+  --t-color-canvas: #16131d;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #16131d 73%, transparent), color-mix(in srgb, #16131d 73%, transparent)),
+    radial-gradient(64% 40% at 24% 100%, #2b251f 0 60%, transparent 61%),
+    radial-gradient(72% 46% at 84% 100%, #201b16 0 60%, transparent 61%),
+    radial-gradient(9% 7% at 72% 26%, #77837f 0 45%, transparent 75%),
+    linear-gradient(180deg, #132126 0%, #27373a 75%);
+  --t-app-backdrop-size: auto, cover, cover, cover, cover;
+}
+
+html.light:not([data-t-theme]),
+html.light[data-t-theme="studio"] {
+  --t-color-canvas: #f2eef7;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #f2eef7;
+  --t-color-bg: #f7f4fa;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #f1ecf6;
+  --t-color-border: #e3dcea;
+  --t-color-border-strong: #c7bed3;
+  --t-color-text: #231d2e;
+  --t-color-text-muted: #645b72;
+  --t-color-accent: #6b45c2;
+  --t-color-accent-hover: #5c39ae;
+  --t-color-accent-active: #4e2f99;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #a03f3c;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #206c38;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #7b5824;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #1f6b70;
+  --t-color-info-hover: #1a5b5f;
+  --t-color-info-active: #164c50;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #645b72;
+  --t-shadow-color: #231d2e;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark:not([data-t-theme]),
+html.dark[data-t-theme="studio"] {
+  --t-color-canvas: #16131d;
+  --t-color-app-bg: #1e1a26;
+  --t-color-sidebar-bg: #16131d;
+  --t-color-bg: #221e2b;
+  --t-color-surface: #26212f;
+  --t-color-surface-2: #2c2637;
+  --t-color-border: #3a3346;
+  --t-color-border-strong: #554c63;
+  --t-color-text: #ece7f3;
+  --t-color-text-muted: #a79fb4;
+  --t-color-accent: #c3a6f5;
+  --t-color-accent-hover: #cfb7f7;
+  --t-color-accent-active: #dbc8f9;
+  --t-color-accent-contrast: #16131d;
+  --t-color-danger: #e49b95;
+  --t-color-danger-contrast: #16131d;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #16131d;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #16131d;
+  --t-color-info: #8fdbdc;
+  --t-color-info-hover: #aee6e6;
+  --t-color-info-active: #cdf0f0;
+  --t-color-info-contrast: #16131d;
+  --t-color-tag-gray: #b9b1c4;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light:not([data-t-theme])[data-t-backdrop="haze"],
+html.light[data-t-theme="studio"][data-t-backdrop="haze"] {
+  --t-color-canvas: #f2eef7;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #95d7e7 22%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #f1bea2 18%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+html.dark:not([data-t-theme])[data-t-backdrop="haze"],
+html.dark[data-t-theme="studio"][data-t-backdrop="haze"] {
+  --t-color-canvas: #16131d;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #1b6f80 16%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #885538 13%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+
+html.light[data-t-theme="aurora"] {
+  --t-backdrop-veil: 93%;
+  --t-backdrop-veil-landscape: 87%;
+  --t-backdrop-veil-ridges: 88%;
+}
+html.dark[data-t-theme="aurora"] {
+  --t-backdrop-veil: 88%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 65%;
+}
+html.light[data-t-theme="aurora"][data-t-backdrop="ribbons"] {
+  --t-color-canvas: #ebf1fa;
+  --t-app-backdrop:
+    linear-gradient(115deg, color-mix(in srgb, #d5c0f0 22%, transparent) 0%, transparent 38%),
+    linear-gradient(115deg, transparent 30%, color-mix(in srgb, #efbf9f 18%, transparent) 52%, transparent 74%),
+    linear-gradient(115deg, transparent 64%, color-mix(in srgb, #a8cff7 16%, transparent) 100%);
+  --t-app-backdrop-size: auto, auto, auto;
+}
+html.dark[data-t-theme="aurora"][data-t-backdrop="ribbons"] {
+  --t-color-canvas: #131416;
+  --t-app-backdrop:
+    linear-gradient(115deg, color-mix(in srgb, #6e5788 16%, transparent) 0%, transparent 38%),
+    linear-gradient(115deg, transparent 30%, color-mix(in srgb, #865634 13%, transparent) 52%, transparent 74%),
+    linear-gradient(115deg, transparent 64%, color-mix(in srgb, #3e668f 11%, transparent) 100%);
+  --t-app-backdrop-size: auto, auto, auto;
+}
+
+html.light[data-t-theme="aurora"][data-t-backdrop="lights"] {
+  --t-color-canvas: #ebf1fa;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #ebf1fa 54%, transparent), color-mix(in srgb, #ebf1fa 54%, transparent)),
+    radial-gradient(70% 34% at 30% 34%, #d9cff0 0, transparent 70%),
+    radial-gradient(60% 30% at 74% 50%, #f1d9cc 0, transparent 70%),
+    radial-gradient(80% 30% at 50% 100%, #c3cde0 0 60%, transparent 61%),
+    linear-gradient(180deg, #dfe6f5 0%, #f3e6ee 100%);
+  --t-app-backdrop-size: auto, cover, cover, cover, cover;
+}
+html.dark[data-t-theme="aurora"][data-t-backdrop="lights"] {
+  --t-color-canvas: #131416;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #131416 42%, transparent), color-mix(in srgb, #131416 42%, transparent)),
+    radial-gradient(70% 34% at 30% 34%, #4a3d70 0, transparent 70%),
+    radial-gradient(60% 30% at 74% 50%, #2f4a70 0, transparent 70%),
+    radial-gradient(80% 30% at 50% 100%, #0c0e14 0 60%, transparent 61%),
+    linear-gradient(180deg, #10131f 0%, #1a1d2e 100%);
+  --t-app-backdrop-size: auto, cover, cover, cover, cover;
+}
+
+html.light[data-t-theme="aurora"] {
+  --t-color-canvas: #ebf1fa;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #ebf1fa;
+  --t-color-bg: #f2f6fd;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #e6ecff;
+  --t-color-border: #dae0eb;
+  --t-color-border-strong: #bec4d2;
+  --t-color-text: #1b1f29;
+  --t-color-text-muted: #5d646f;
+  --t-color-accent: #1f6a67;
+  --t-color-accent-hover: #1b5b57;
+  --t-color-accent-active: #174c49;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #a1403d;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #206e38;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #7c5a24;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #744cad;
+  --t-color-info-hover: #663d9d;
+  --t-color-info-active: #582e8d;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #5d646f;
+  --t-shadow-color: #1b1f29;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="aurora"] {
+  --t-color-canvas: #131416;
+  --t-color-app-bg: #1a1c1e;
+  --t-color-sidebar-bg: #131416;
+  --t-color-bg: #1d1f22;
+  --t-color-surface: #202225;
+  --t-color-surface-2: #262931;
+  --t-color-border: #33373f;
+  --t-color-border-strong: #4b505a;
+  --t-color-text: #e2e6ed;
+  --t-color-text-muted: #939aa5;
+  --t-color-accent: #87e1db;
+  --t-color-accent-hover: #abeae5;
+  --t-color-accent-active: #ccf2ee;
+  --t-color-accent-contrast: #131416;
+  --t-color-danger: #e49b95;
+  --t-color-danger-contrast: #131416;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #131416;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #131416;
+  --t-color-info: #bba3e8;
+  --t-color-info-hover: #c5b2eb;
+  --t-color-info-active: #d1c2ef;
+  --t-color-info-contrast: #131416;
+  --t-color-tag-gray: #a6acb8;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light[data-t-theme="aurora"][data-t-backdrop="haze"] {
+  --t-color-canvas: #ebf1fa;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #d5c0f0 22%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #efbf9f 18%, transparent), transparent 70%),
+    radial-gradient(45vw 45vh at 100% 0%, color-mix(in srgb, #a8cff7 16%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto, auto;
+}
+html.dark[data-t-theme="aurora"][data-t-backdrop="haze"] {
+  --t-color-canvas: #131416;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #6e5788 16%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #865634 13%, transparent), transparent 70%),
+    radial-gradient(45vw 45vh at 100% 0%, color-mix(in srgb, #3e668f 11%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto, auto;
+}
+
+html.light[data-t-theme="mono"] {
+  --t-backdrop-veil: 93%;
+  --t-backdrop-veil-landscape: 87%;
+  --t-backdrop-veil-ridges: 88%;
+}
+html.dark[data-t-theme="mono"] {
+  --t-backdrop-veil: 87%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 65%;
+}
+
+html.light[data-t-theme="mono"] {
+  --t-color-canvas: #f2f2f2;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #f2f2f2;
+  --t-color-bg: #f7f7f7;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #e5eefd;
+  --t-color-border: #dcdee1;
+  --t-color-border-strong: #bbbec2;
+  --t-color-text: #1b1b1b;
+  --t-color-text-muted: #626468;
+  --t-color-accent: #222222;
+  --t-color-accent-hover: #353535;
+  --t-color-accent-active: #484848;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #a1403d;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #216f39;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #7e5b25;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #345eb0;
+  --t-color-info-hover: #2c5197;
+  --t-color-info-active: #25447f;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #626468;
+  --t-shadow-color: #1b1b1b;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+  --t-color-accent-plain-bg: color-mix(in srgb, var(--t-color-info) 14%, transparent);
+  --t-color-focus-ring: color-mix(in srgb, var(--t-color-info) 45%, transparent);
+}
+html.dark[data-t-theme="mono"] {
+  --t-color-canvas: #121212;
+  --t-color-app-bg: #191919;
+  --t-color-sidebar-bg: #121212;
+  --t-color-bg: #1d1d1d;
+  --t-color-surface: #202020;
+  --t-color-surface-2: #22262d;
+  --t-color-border: #313336;
+  --t-color-border-strong: #4b4d52;
+  --t-color-text: #e8e8e8;
+  --t-color-text-muted: #96989c;
+  --t-color-accent: #e8e8e8;
+  --t-color-accent-hover: #d1d1d1;
+  --t-color-accent-active: #bababa;
+  --t-color-accent-contrast: #121212;
+  --t-color-danger: #e49b95;
+  --t-color-danger-contrast: #121212;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #121212;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #121212;
+  --t-color-info: #96b2e4;
+  --t-color-info-hover: #a7bfe9;
+  --t-color-info-active: #b8cbed;
+  --t-color-info-contrast: #121212;
+  --t-color-tag-gray: #a9abaf;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+  --t-color-accent-plain-bg: color-mix(in srgb, var(--t-color-info) 14%, transparent);
+  --t-color-focus-ring: color-mix(in srgb, var(--t-color-info) 45%, transparent);
+}
+
+html.light[data-t-theme="paper"] {
+  --t-backdrop-veil: 92%;
+  --t-backdrop-veil-landscape: 85%;
+  --t-backdrop-veil-ridges: 86%;
+}
+html.dark[data-t-theme="paper"] {
+  --t-backdrop-veil: 91%;
+  --t-backdrop-veil-landscape: 69%;
+  --t-backdrop-veil-ridges: 72%;
+}
+html.light[data-t-theme="paper"][data-t-backdrop="ruled"] {
+  --t-color-canvas: #ede7db;
+  --t-app-backdrop:
+    linear-gradient(to bottom, transparent 27px, color-mix(in srgb, var(--t-color-border-strong) 60%, transparent) 27px);
+  --t-app-backdrop-size: 100% 28px;
+}
+html.dark[data-t-theme="paper"][data-t-backdrop="ruled"] {
+  --t-color-canvas: #191816;
+  --t-app-backdrop:
+    linear-gradient(to bottom, transparent 27px, color-mix(in srgb, var(--t-color-border-strong) 60%, transparent) 27px);
+  --t-app-backdrop-size: 100% 28px;
+}
+
+html.light[data-t-theme="paper"][data-t-backdrop="fields"] {
+  --t-color-canvas: #ede7db;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #ede7db 70%, transparent), color-mix(in srgb, #ede7db 70%, transparent)),
+    radial-gradient(64% 40% at 24% 100%, #d6c388 0 60%, transparent 61%),
+    radial-gradient(72% 46% at 84% 100%, #bdab70 0 60%, transparent 61%),
+    linear-gradient(180deg, #dfe3d6 0%, #f3e7c6 70%, #e6d49c 100%);
+  --t-app-backdrop-size: auto, cover, cover, cover;
+}
+html.dark[data-t-theme="paper"][data-t-backdrop="fields"] {
+  --t-color-canvas: #191816;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #191816 40%, transparent), color-mix(in srgb, #191816 40%, transparent)),
+    radial-gradient(64% 40% at 24% 100%, #2b2619 0 60%, transparent 61%),
+    radial-gradient(72% 46% at 84% 100%, #1d1a12 0 60%, transparent 61%),
+    linear-gradient(180deg, #1c1b22 0%, #2e2a2a 70%, #3a3222 100%);
+  --t-app-backdrop-size: auto, cover, cover, cover;
+}
+
+html.light[data-t-theme="paper"] {
+  --t-color-canvas: #ede7db;
+  --t-color-app-bg: #fcf8ec;
+  --t-color-sidebar-bg: #ede7db;
+  --t-color-bg: #f5f0e3;
+  --t-color-surface: #fcf8ec;
+  --t-color-surface-2: #eee6d7;
+  --t-color-border: #e0d8c9;
+  --t-color-border-strong: #c2baa8;
+  --t-color-text: #30241a;
+  --t-color-text-muted: #675b4f;
+  --t-color-accent: #2e5b9c;
+  --t-color-accent-hover: #274d85;
+  --t-color-accent-active: #20406e;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #91432b;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #1f6836;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #775523;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #963b64;
+  --t-color-info-hover: #852c56;
+  --t-color-info-active: #722248;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #675b4f;
+  --t-shadow-color: #30241a;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="paper"] {
+  --t-color-canvas: #191816;
+  --t-color-app-bg: #22201d;
+  --t-color-sidebar-bg: #191816;
+  --t-color-bg: #262421;
+  --t-color-surface: #282724;
+  --t-color-surface-2: #302c25;
+  --t-color-border: #3d3932;
+  --t-color-border-strong: #57524a;
+  --t-color-text: #e5ddcc;
+  --t-color-text-muted: #a59e8f;
+  --t-color-accent: #92b3e3;
+  --t-color-accent-hover: #a4c0e8;
+  --t-color-accent-active: #b6ccec;
+  --t-color-accent-contrast: #191816;
+  --t-color-danger: #e19e89;
+  --t-color-danger-contrast: #191816;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #191816;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #191816;
+  --t-color-info: #e496b4;
+  --t-color-info-hover: #e9a8c0;
+  --t-color-info-active: #edbacd;
+  --t-color-info-contrast: #191816;
+  --t-color-tag-gray: #b7b0a2;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light[data-t-theme="paper"][data-t-backdrop="haze"] {
+  --t-color-canvas: #ede7db;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #e6c598 22%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #f5b9b4 18%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+html.dark[data-t-theme="paper"][data-t-backdrop="haze"] {
+  --t-color-canvas: #191816;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #7e5c2a 16%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #8b504c 13%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+
+html.light[data-t-theme="graphite"] {
+  --t-backdrop-veil: 89%;
+  --t-backdrop-veil-landscape: 80%;
+  --t-backdrop-veil-ridges: 81%;
+}
+html.dark[data-t-theme="graphite"] {
+  --t-backdrop-veil: 91%;
+  --t-backdrop-veil-landscape: 70%;
+  --t-backdrop-veil-ridges: 73%;
+}
+html.light[data-t-theme="graphite"][data-t-backdrop="blueprint"] {
+  --t-color-canvas: #ffffff;
+  --t-app-backdrop:
+    linear-gradient(to right, color-mix(in srgb, var(--t-color-border) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--t-color-border) 45%, transparent) 1px, transparent 1px);
+  --t-app-backdrop-size: 24px 24px, 24px 24px;
+}
+html.dark[data-t-theme="graphite"][data-t-backdrop="blueprint"] {
+  --t-color-canvas: #181a1b;
+  --t-app-backdrop:
+    linear-gradient(to right, color-mix(in srgb, var(--t-color-border) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--t-color-border) 45%, transparent) 1px, transparent 1px);
+  --t-app-backdrop-size: 24px 24px, 24px 24px;
+}
+
+html.light[data-t-theme="graphite"] {
+  --t-color-canvas: #ffffff;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #ffffff;
+  --t-color-bg: #f0f5fa;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #e0ecf8;
+  --t-color-border: #d6dbe1;
+  --t-color-border-strong: #b4bbc3;
+  --t-color-text: #191d23;
+  --t-color-text-muted: #60666e;
+  --t-color-accent: #345eb0;
+  --t-color-accent-hover: #2c5197;
+  --t-color-accent-active: #25447f;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #a4433f;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #21713a;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #7f5c25;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #6f50b2;
+  --t-color-info-hover: #6141a2;
+  --t-color-info-active: #533292;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #60666e;
+  --t-shadow-color: #191d23;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="graphite"] {
+  --t-color-canvas: #181a1b;
+  --t-color-app-bg: #181a1b;
+  --t-color-sidebar-bg: #181a1b;
+  --t-color-bg: #1d1f22;
+  --t-color-surface: #181a1b;
+  --t-color-surface-2: #252a31;
+  --t-color-border: #353a40;
+  --t-color-border-strong: #50565d;
+  --t-color-text: #e4e6ea;
+  --t-color-text-muted: #90979e;
+  --t-color-accent: #96b2e4;
+  --t-color-accent-hover: #a7bfe9;
+  --t-color-accent-active: #b8cbed;
+  --t-color-accent-contrast: #121212;
+  --t-color-danger: #e49b95;
+  --t-color-danger-contrast: #181a1b;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #181a1b;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #181a1b;
+  --t-color-info: #b5a5e8;
+  --t-color-info-hover: #c1b4ec;
+  --t-color-info-active: #cdc3f0;
+  --t-color-info-contrast: #181a1b;
+  --t-color-tag-gray: #a2a9b1;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+
+html.light[data-t-theme="dim"] {
+  --t-backdrop-veil: 93%;
+  --t-backdrop-veil-landscape: 84%;
+  --t-backdrop-veil-ridges: 86%;
+}
+html.dark[data-t-theme="dim"] {
+  --t-backdrop-veil: 90%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 66%;
+}
+
+html.light[data-t-theme="dim"] {
+  --t-color-canvas: #d8e1e7;
+  --t-color-app-bg: #e7eef2;
+  --t-color-sidebar-bg: #d8e1e7;
+  --t-color-bg: #e2e9ee;
+  --t-color-surface: #f3f7fa;
+  --t-color-surface-2: #d3e1ea;
+  --t-color-border: #c9d3d9;
+  --t-color-border-strong: #a7b3bb;
+  --t-color-text: #141c21;
+  --t-color-text-muted: #4f5a61;
+  --t-color-accent: #6c3baa;
+  --t-color-accent-hover: #5e2d99;
+  --t-color-accent-active: #4e257f;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #963533;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #1d6333;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #715121;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #1c6060;
+  --t-color-info-hover: #185151;
+  --t-color-info-active: #144242;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #4f5a61;
+  --t-shadow-color: #141c21;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="dim"] {
+  --t-color-canvas: #232729;
+  --t-color-app-bg: #2b2f32;
+  --t-color-sidebar-bg: #232729;
+  --t-color-bg: #282b2e;
+  --t-color-surface: #303538;
+  --t-color-surface-2: #2f383e;
+  --t-color-border: #40494f;
+  --t-color-border-strong: #576269;
+  --t-color-text: #f3f6f7;
+  --t-color-text-muted: #a9b4bb;
+  --t-color-accent: #c2aeea;
+  --t-color-accent-hover: #cdbdee;
+  --t-color-accent-active: #d9ccf2;
+  --t-color-accent-contrast: #232729;
+  --t-color-danger: #e7a7a1;
+  --t-color-danger-contrast: #232729;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #232729;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #232729;
+  --t-color-info: #87e1e0;
+  --t-color-info-hover: #a9e9e9;
+  --t-color-info-active: #cbf1f1;
+  --t-color-info-contrast: #232729;
+  --t-color-tag-gray: #bcc7cf;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light[data-t-theme="dim"][data-t-backdrop="haze"] {
+  --t-color-canvas: #d8e1e7;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #9ed3f2 22%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #a3d9bb 18%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+html.dark[data-t-theme="dim"][data-t-backdrop="haze"] {
+  --t-color-canvas: #232729;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #2e6a8a 16%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #357153 13%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+
+html.light[data-t-theme="harbor"] {
+  --t-backdrop-veil: 93%;
+  --t-backdrop-veil-landscape: 85%;
+  --t-backdrop-veil-ridges: 86%;
+}
+html.dark[data-t-theme="harbor"] {
+  --t-backdrop-veil: 87%;
+  --t-backdrop-veil-landscape: 60%;
+  --t-backdrop-veil-ridges: 63%;
+}
+html.light[data-t-theme="harbor"][data-t-backdrop="tide"] {
+  --t-color-canvas: #e4eef7;
+  --t-app-backdrop:
+    linear-gradient(to top, color-mix(in srgb, #9ed3f2 22%, transparent), transparent 60%);
+  --t-app-backdrop-size: auto;
+}
+html.dark[data-t-theme="harbor"][data-t-backdrop="tide"] {
+  --t-color-canvas: #141516;
+  --t-app-backdrop:
+    linear-gradient(to top, color-mix(in srgb, #2e6a8a 16%, transparent), transparent 60%);
+  --t-app-backdrop-size: auto;
+}
+
+html.light[data-t-theme="harbor"][data-t-backdrop="sea"] {
+  --t-color-canvas: #e4eef7;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #e4eef7 84%, transparent), color-mix(in srgb, #e4eef7 84%, transparent)),
+    radial-gradient(10% 30% at 62% 78%, #a9c3d6 0, transparent 70%),
+    linear-gradient(180deg, transparent 0 58%, #7fa3bf 58% 72%, #6a90ad 72% 86%, #5d86a6 86% 100%),
+    linear-gradient(180deg, #c5d6e4 0%, #ebe1d2 58%);
+  --t-app-backdrop-size: auto, cover, cover, cover;
+}
+html.dark[data-t-theme="harbor"][data-t-backdrop="sea"] {
+  --t-color-canvas: #141516;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #141516 58%, transparent), color-mix(in srgb, #141516 58%, transparent)),
+    radial-gradient(8% 30% at 62% 78%, #4a5f7a 0, transparent 70%),
+    linear-gradient(180deg, transparent 0 58%, #142336 58% 72%, #101d2e 72% 86%, #0c1826 86% 100%),
+    linear-gradient(180deg, #0f1622 0%, #22304a 58%);
+  --t-app-backdrop-size: auto, cover, cover, cover;
+}
+
+html.light[data-t-theme="harbor"] {
+  --t-color-canvas: #e4eef7;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #e4eef7;
+  --t-color-bg: #eff5fb;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #e1eefa;
+  --t-color-border: #d4e0eb;
+  --t-color-border-strong: #afc0cf;
+  --t-color-text: #14202d;
+  --t-color-text-muted: #54626f;
+  --t-color-accent: #8d4e29;
+  --t-color-accent-hover: #784324;
+  --t-color-accent-active: #65381e;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #9e3c4e;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #206c38;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #6f5d21;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #2a6390;
+  --t-color-info-hover: #24557b;
+  --t-color-info-active: #1e4767;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #54626f;
+  --t-shadow-color: #14202d;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+  --t-color-focus-ring: color-mix(in srgb, var(--t-color-info) 45%, transparent);
+}
+html.dark[data-t-theme="harbor"] {
+  --t-color-canvas: #141516;
+  --t-color-app-bg: #1b1d1f;
+  --t-color-sidebar-bg: #141516;
+  --t-color-bg: #1e2123;
+  --t-color-surface: #212426;
+  --t-color-surface-2: #242a2f;
+  --t-color-border: #2e3840;
+  --t-color-border-strong: #46515b;
+  --t-color-text: #e0e7ee;
+  --t-color-text-muted: #909da8;
+  --t-color-accent: #e0a686;
+  --t-color-accent-hover: #e6b69c;
+  --t-color-accent-active: #ebc5b1;
+  --t-color-accent-contrast: #141516;
+  --t-color-danger: #e598a1;
+  --t-color-danger-contrast: #141516;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #141516;
+  --t-color-warning: #e1cb87;
+  --t-color-warning-contrast: #141516;
+  --t-color-info: #86b7e0;
+  --t-color-info-hover: #9bc3e5;
+  --t-color-info-active: #afcfeb;
+  --t-color-info-contrast: #141516;
+  --t-color-tag-gray: #a2afbb;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+  --t-color-focus-ring: color-mix(in srgb, var(--t-color-info) 45%, transparent);
+}
+html.light[data-t-theme="harbor"][data-t-backdrop="haze"] {
+  --t-color-canvas: #e4eef7;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #95d7e7 22%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #c5c5f7 18%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+html.dark[data-t-theme="harbor"][data-t-backdrop="haze"] {
+  --t-color-canvas: #141516;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #1b6f80 16%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #5f5c8f 13%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+
+html.light[data-t-theme="sage"] {
+  --t-backdrop-veil: 93%;
+  --t-backdrop-veil-landscape: 85%;
+  --t-backdrop-veil-ridges: 86%;
+}
+html.dark[data-t-theme="sage"] {
+  --t-backdrop-veil: 88%;
+  --t-backdrop-veil-landscape: 60%;
+  --t-backdrop-veil-ridges: 64%;
+}
+
+html.light[data-t-theme="sage"][data-t-backdrop="meadow"] {
+  --t-color-canvas: #e4efe2;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #e4efe2 80%, transparent), color-mix(in srgb, #e4efe2 80%, transparent)),
+    radial-gradient(64% 40% at 24% 100%, #9fba93 0 60%, transparent 61%),
+    radial-gradient(72% 46% at 84% 100%, #7c9b78 0 60%, transparent 61%),
+    linear-gradient(180deg, #cfe1dc 0%, #eef0d8 80%);
+  --t-app-backdrop-size: auto, cover, cover, cover;
+}
+html.dark[data-t-theme="sage"][data-t-backdrop="meadow"] {
+  --t-color-canvas: #141714;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #141714 66%, transparent), color-mix(in srgb, #141714 66%, transparent)),
+    radial-gradient(64% 40% at 24% 100%, #15211a 0 60%, transparent 61%),
+    radial-gradient(72% 46% at 84% 100%, #0e1712 0 60%, transparent 61%),
+    radial-gradient(1.2% 1.6% at 22% 18%, #5d6f6c 0 50%, transparent 100%),
+    linear-gradient(180deg, #101a18 0%, #1d2b2a 80%);
+  --t-app-backdrop-size: auto, cover, cover, cover, cover;
+}
+
+html.light[data-t-theme="sage"] {
+  --t-color-canvas: #e4efe2;
+  --t-color-app-bg: #fbfdfa;
+  --t-color-sidebar-bg: #e4efe2;
+  --t-color-bg: #eff6ee;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #dff1db;
+  --t-color-border: #d5e0d3;
+  --t-color-border-strong: #b3c1b0;
+  --t-color-text: #172319;
+  --t-color-text-muted: #566356;
+  --t-color-accent: #93398e;
+  --t-color-accent-hover: #83297e;
+  --t-color-accent-active: #6f216b;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #9d3d39;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #206b46;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #7a5724;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #24657a;
+  --t-color-info-hover: #1f5668;
+  --t-color-info-active: #194856;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #566356;
+  --t-shadow-color: #172319;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="sage"] {
+  --t-color-canvas: #141714;
+  --t-color-app-bg: #1b1f1b;
+  --t-color-sidebar-bg: #141714;
+  --t-color-bg: #1f231f;
+  --t-color-surface: #222622;
+  --t-color-surface-2: #242d24;
+  --t-color-border: #313931;
+  --t-color-border-strong: #495349;
+  --t-color-text: #e2e8e1;
+  --t-color-text-muted: #96a195;
+  --t-color-accent: #e38fdb;
+  --t-color-accent-hover: #e8a3e1;
+  --t-color-accent-active: #ecb6e7;
+  --t-color-accent-contrast: #141714;
+  --t-color-danger: #e49b95;
+  --t-color-danger-contrast: #141714;
+  --t-color-success: #87e1ae;
+  --t-color-success-contrast: #141714;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #141714;
+  --t-color-info: #87c9e0;
+  --t-color-info-hover: #9fd4e7;
+  --t-color-info-active: #b7dfed;
+  --t-color-info-contrast: #141714;
+  --t-color-tag-gray: #a9b3a8;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light[data-t-theme="sage"][data-t-backdrop="haze"] {
+  --t-color-canvas: #e4efe2;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #c9d19c 22%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #93d9d9 18%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+html.dark[data-t-theme="sage"][data-t-backdrop="haze"] {
+  --t-color-canvas: #141714;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #626930 16%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #157171 13%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+
+html.light[data-t-theme="dusk"] {
+  --t-backdrop-veil: 93%;
+  --t-backdrop-veil-landscape: 87%;
+  --t-backdrop-veil-ridges: 88%;
+}
+html.dark[data-t-theme="dusk"] {
+  --t-backdrop-veil: 88%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 65%;
+}
+html.light[data-t-theme="dusk"][data-t-backdrop="afterglow"] {
+  --t-color-canvas: #f0eaf8;
+  --t-app-backdrop:
+    linear-gradient(to top, color-mix(in srgb, #e9c399 22%, transparent), transparent 42%),
+    radial-gradient(90vw 60vh at 50% 0%, color-mix(in srgb, #cdc2f4 18%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+html.dark[data-t-theme="dusk"][data-t-backdrop="afterglow"] {
+  --t-color-canvas: #131215;
+  --t-app-backdrop:
+    linear-gradient(to top, color-mix(in srgb, #805b2c 16%, transparent), transparent 42%),
+    radial-gradient(90vw 60vh at 50% 0%, color-mix(in srgb, #665a8c 13%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+
+html.light[data-t-theme="dusk"][data-t-backdrop="ridgeline"] {
+  --t-color-canvas: #f0eaf8;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #f0eaf8 83%, transparent), color-mix(in srgb, #f0eaf8 83%, transparent)),
+    radial-gradient(64% 40% at 24% 100%, #a79bc4 0 60%, transparent 61%),
+    radial-gradient(72% 46% at 84% 100%, #8f82b3 0 60%, transparent 61%),
+    linear-gradient(180deg, #d9d2ec 0%, #f3dcc0 85%);
+  --t-app-backdrop-size: auto, cover, cover, cover;
+}
+html.dark[data-t-theme="dusk"][data-t-backdrop="ridgeline"] {
+  --t-color-canvas: #131215;
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #131215 40%, transparent), color-mix(in srgb, #131215 40%, transparent)),
+    radial-gradient(64% 40% at 24% 100%, #1d1830 0 60%, transparent 61%),
+    radial-gradient(72% 46% at 84% 100%, #120f20 0 60%, transparent 61%),
+    linear-gradient(180deg, #15122a 0%, #3a2a4a 85%);
+  --t-app-backdrop-size: auto, cover, cover, cover;
+}
+
+html.light[data-t-theme="dusk"] {
+  --t-color-canvas: #f0eaf8;
+  --t-color-app-bg: #fffcfa;
+  --t-color-sidebar-bg: #f0eaf8;
+  --t-color-bg: #f6f3fb;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #f0e6fc;
+  --t-color-border: #e1dbe9;
+  --t-color-border-strong: #c2bacd;
+  --t-color-text: #2f1c33;
+  --t-color-text-muted: #6a5c70;
+  --t-color-accent: #a53458;
+  --t-color-accent-hover: #902a4b;
+  --t-color-accent-active: #79243f;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #98462d;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #206b37;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #725c22;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #5c52ad;
+  --t-color-info-hover: #4f449d;
+  --t-color-info-active: #42358d;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #6a5c70;
+  --t-shadow-color: #2f1c33;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="dusk"] {
+  --t-color-canvas: #131215;
+  --t-color-app-bg: #1b1a1e;
+  --t-color-sidebar-bg: #131215;
+  --t-color-bg: #1f1d22;
+  --t-color-surface: #222025;
+  --t-color-surface-2: #292531;
+  --t-color-border: #383441;
+  --t-color-border-strong: #524d5c;
+  --t-color-text: #eee4cf;
+  --t-color-text-muted: #a49686;
+  --t-color-accent: #e598a9;
+  --t-color-accent-hover: #e9a9b7;
+  --t-color-accent-active: #eebbc5;
+  --t-color-accent-contrast: #131215;
+  --t-color-danger: #e19e89;
+  --t-color-danger-contrast: #131215;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #131215;
+  --t-color-warning: #e1c787;
+  --t-color-warning-contrast: #131215;
+  --t-color-info: #aba9e9;
+  --t-color-info-hover: #b8b7ed;
+  --t-color-info-active: #c6c6f0;
+  --t-color-info-contrast: #131215;
+  --t-color-tag-gray: #b7a898;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light[data-t-theme="dusk"][data-t-backdrop="haze"] {
+  --t-color-canvas: #f0eaf8;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #cdc2f4 22%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #a1d1f4 18%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+html.dark[data-t-theme="dusk"][data-t-backdrop="haze"] {
+  --t-color-canvas: #131215;
+  --t-app-backdrop:
+    radial-gradient(70vw 60vh at 0% 0%, color-mix(in srgb, #665a8c 16%, transparent), transparent 70%),
+    radial-gradient(55vw 55vh at 100% 100%, color-mix(in srgb, #34698c 13%, transparent), transparent 70%);
+  --t-app-backdrop-size: auto, auto;
+}
+
+html.light[data-t-theme="contrast"] {
+  --t-color-canvas: #f0f0f0;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #f0f0f0;
+  --t-color-bg: #f7f7f7;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #e0e0e0;
+  --t-color-border: #bebebe;
+  --t-color-border-strong: #868686;
+  --t-color-text: #0d0d0d;
+  --t-color-text-muted: #464646;
+  --t-color-accent: #2b4e93;
+  --t-color-accent-hover: #24417b;
+  --t-color-accent-active: #1d3563;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #a1403d;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #206e38;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #7c5a24;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #1b585b;
+  --t-color-info-hover: #17494c;
+  --t-color-info-active: #123b3d;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #464646;
+  --t-shadow-color: #0d0d0d;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="contrast"] {
+  --t-color-canvas: #070707;
+  --t-color-app-bg: #0f0f0f;
+  --t-color-sidebar-bg: #070707;
+  --t-color-bg: #141414;
+  --t-color-surface: #161616;
+  --t-color-surface-2: #2b2b2b;
+  --t-color-border: #4d4d4d;
+  --t-color-border-strong: #747474;
+  --t-color-text: #f7f7f7;
+  --t-color-text-muted: #b7b7b7;
+  --t-color-accent: #96b2e4;
+  --t-color-accent-hover: #a7bfe9;
+  --t-color-accent-active: #b8cbed;
+  --t-color-accent-contrast: #070707;
+  --t-color-danger: #e49b95;
+  --t-color-danger-contrast: #070707;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #070707;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #070707;
+  --t-color-info: #87dde1;
+  --t-color-info-hover: #a7e6e9;
+  --t-color-info-active: #c8eff1;
+  --t-color-info-contrast: #070707;
+  --t-color-tag-gray: #cacaca;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+
+html.light[data-t-theme="cards"] {
+  --t-backdrop-veil: 86%;
+  --t-backdrop-veil-landscape: 74%;
+  --t-backdrop-veil-ridges: 75%;
+}
+html.dark[data-t-theme="cards"] {
+  --t-backdrop-veil: 92%;
+  --t-backdrop-veil-landscape: 71%;
+  --t-backdrop-veil-ridges: 74%;
+}
+
+html.light[data-t-theme="cards"] {
+  --t-color-canvas: #ffffff;
+  --t-color-app-bg: #f1eae0;
+  --t-color-sidebar-bg: #ffffff;
+  --t-color-bg: #ffffff;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #faf0e1;
+  --t-color-border: #e3ddd4;
+  --t-color-border-strong: #c4bdb1;
+  --t-color-text: #241e18;
+  --t-color-text-muted: #665f55;
+  --t-color-accent: #236478;
+  --t-color-accent-hover: #1e5566;
+  --t-color-accent-active: #194755;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #9d3d39;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #1f6a36;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #7a5724;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #5b4fb1;
+  --t-color-info-hover: #4e40a1;
+  --t-color-info-active: #423191;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #665f55;
+  --t-shadow-color: #241e18;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="cards"] {
+  --t-color-canvas: #22201d;
+  --t-color-app-bg: #151412;
+  --t-color-sidebar-bg: #22201d;
+  --t-color-bg: #22201d;
+  --t-color-surface: #262421;
+  --t-color-surface-2: #2e2a23;
+  --t-color-border: #3d3932;
+  --t-color-border-strong: #57524a;
+  --t-color-text: #ebe7e1;
+  --t-color-text-muted: #a09a90;
+  --t-color-accent: #87c9e0;
+  --t-color-accent-hover: #9fd4e7;
+  --t-color-accent-active: #b7dfed;
+  --t-color-accent-contrast: #22201d;
+  --t-color-danger: #e49b95;
+  --t-color-danger-contrast: #22201d;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #22201d;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #22201d;
+  --t-color-info: #aba9e9;
+  --t-color-info-hover: #b8b7ed;
+  --t-color-info-active: #c6c6f0;
+  --t-color-info-contrast: #22201d;
+  --t-color-tag-gray: #b3aca2;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+
+/* The three sets around the KDE wallpaper "Mountain" (their own backdrop treatment: at the end of the file). */
+html.light[data-t-theme="mountain-snow"] {
+  --t-color-canvas: #e4f1f4;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #e4f1f4;
+  --t-color-bg: #eef7f9;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #dcf0f4;
+  --t-color-border: #d1e1e5;
+  --t-color-border-strong: #adc2c7;
+  --t-color-text: #112227;
+  --t-color-text-muted: #32454a;
+  --t-color-accent: #7e4625;
+  --t-color-accent-hover: #6a3b1f;
+  --t-color-accent-active: #58311a;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #923144;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #1d6032;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #64531e;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #1f5b69;
+  --t-color-info-hover: #1a4d58;
+  --t-color-info-active: #153e47;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #32454a;
+  --t-shadow-color: #112227;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="mountain-snow"] {
+  --t-color-canvas: #151618;
+  --t-color-app-bg: #1c1e20;
+  --t-color-sidebar-bg: #151618;
+  --t-color-bg: #202225;
+  --t-color-surface: #232527;
+  --t-color-surface-2: #252b31;
+  --t-color-border: #303942;
+  --t-color-border-strong: #4a545f;
+  --t-color-text: #e1e9ed;
+  --t-color-text-muted: #bfcdd6;
+  --t-color-accent: #e0a686;
+  --t-color-accent-hover: #e6b69c;
+  --t-color-accent-active: #ebc5b1;
+  --t-color-accent-contrast: #151618;
+  --t-color-danger: #e598a1;
+  --t-color-danger-contrast: #151618;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #151618;
+  --t-color-warning: #e1cb87;
+  --t-color-warning-contrast: #151618;
+  --t-color-info: #87cfe0;
+  --t-color-info-hover: #a1d9e7;
+  --t-color-info-active: #bbe4ee;
+  --t-color-info-contrast: #151618;
+  --t-color-tag-gray: #d3e0ea;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light[data-t-theme="mountain-sky"] {
+  --t-color-canvas: #e1eef3;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #e1eef3;
+  --t-color-bg: #ebf5fa;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #ddeef5;
+  --t-color-border: #cfe0e6;
+  --t-color-border-strong: #abc0c9;
+  --t-color-text: #0e222a;
+  --t-color-text-muted: #4e626b;
+  --t-color-accent: #a33357;
+  --t-color-accent-hover: #8e2a4a;
+  --t-color-accent-active: #78233e;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #97452c;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #206b37;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #715b21;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #20666e;
+  --t-color-info-hover: #1b575d;
+  --t-color-info-active: #17484d;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #4e626b;
+  --t-shadow-color: #0e222a;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="mountain-sky"] {
+  --t-color-canvas: #141517;
+  --t-color-app-bg: #1b1d1f;
+  --t-color-sidebar-bg: #141517;
+  --t-color-bg: #1e2123;
+  --t-color-surface: #212426;
+  --t-color-surface-2: #252a30;
+  --t-color-border: #2e3842;
+  --t-color-border-strong: #46515d;
+  --t-color-text: #e1ecee;
+  --t-color-text-muted: #91a0a9;
+  --t-color-accent: #e598a9;
+  --t-color-accent-hover: #e9a9b7;
+  --t-color-accent-active: #eebbc5;
+  --t-color-accent-contrast: #141517;
+  --t-color-danger: #e19e89;
+  --t-color-danger-contrast: #141517;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #141517;
+  --t-color-warning: #e1c787;
+  --t-color-warning-contrast: #141517;
+  --t-color-info: #87d7e1;
+  --t-color-info-hover: #a4e1e8;
+  --t-color-info-active: #c2ebef;
+  --t-color-info-contrast: #141517;
+  --t-color-tag-gray: #a3b2bc;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light[data-t-theme="mountain-glass"] {
+  --t-color-canvas: #e3eff3;
+  --t-color-app-bg: #f6fbfd;
+  --t-color-sidebar-bg: #e3eff3;
+  --t-color-bg: #ecf5f8;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #dceff4;
+  --t-color-border: #d0e0e4;
+  --t-color-border-strong: #acc0c6;
+  --t-color-text: #0d2027;
+  --t-color-text-muted: #31444a;
+  --t-color-accent: #5244a5;
+  --t-color-accent-hover: #453595;
+  --t-color-accent-active: #392784;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #923240;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #1c5f31;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #62521d;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #804326;
+  --t-color-info-hover: #6c3820;
+  --t-color-info-active: #592e1a;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #31444a;
+  --t-shadow-color: #0d2027;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="mountain-glass"] {
+  --t-color-canvas: #121415;
+  --t-color-app-bg: #1a1c1e;
+  --t-color-sidebar-bg: #121415;
+  --t-color-bg: #1d2022;
+  --t-color-surface: #202325;
+  --t-color-surface-2: #232a2e;
+  --t-color-border: #2d3940;
+  --t-color-border-strong: #44525a;
+  --t-color-text: #e4edef;
+  --t-color-text-muted: #b7c7ce;
+  --t-color-accent: #aba9e9;
+  --t-color-accent-hover: #b8b7ed;
+  --t-color-accent-active: #c6c6f0;
+  --t-color-accent-contrast: #121415;
+  --t-color-danger: #e5999e;
+  --t-color-danger-contrast: #121415;
+  --t-color-success: #87e19b;
+  --t-color-success-contrast: #121415;
+  --t-color-warning: #e1cb87;
+  --t-color-warning-contrast: #121415;
+  --t-color-info: #e0a286;
+  --t-color-info-hover: #e5b29b;
+  --t-color-info-active: #ebc1af;
+  --t-color-info-contrast: #121415;
+  --t-color-tag-gray: #cbdae2;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+
+/* Colour sets for the Violet dusk backdrop: lilac (Lilac mist), ember (Ember glow), nocturne (Nocturne); no haze. */
+html.light[data-t-theme="lilac"] {
+  --t-backdrop-veil: 92%;
+  --t-backdrop-veil-landscape: 85%;
+  --t-backdrop-veil-ridges: 86%;
+  --t-color-canvas: #eef0fb;
+  --t-color-app-bg: #fcfcff;
+  --t-color-sidebar-bg: #eef0fb;
+  --t-color-bg: #f5f6fd;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #eceef9;
+  --t-color-border: #dcdff0;
+  --t-color-border-strong: #bcc0da;
+  --t-color-text: #14132b;
+  --t-color-text-muted: #21214a;
+  --t-color-accent: #1c1272;
+  --t-color-accent-hover: #180f62;
+  --t-color-accent-active: #140d52;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #a4303f;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #1a664d;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #78531c;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #07283f;
+  --t-color-info-hover: #062236;
+  --t-color-info-active: #051d2d;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #21214a;
+  --t-shadow-color: #14132b;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="lilac"] {
+  --t-backdrop-veil: 88%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 65%;
+  --t-color-canvas: #12131f;
+  --t-color-app-bg: #191b2b;
+  --t-color-sidebar-bg: #12131f;
+  --t-color-bg: #1d1f31;
+  --t-color-surface: #212438;
+  --t-color-surface-2: #282b42;
+  --t-color-border: #353954;
+  --t-color-border-strong: #4f5475;
+  --t-color-text: #e8eaf8;
+  --t-color-text-muted: #a7abc7;
+  --t-color-accent: #aeb6fc;
+  --t-color-accent-hover: #c0c6fd;
+  --t-color-accent-active: #d2d6fd;
+  --t-color-accent-contrast: #12131f;
+  --t-color-danger: #ee9ea9;
+  --t-color-danger-contrast: #12131f;
+  --t-color-success: #95dcbf;
+  --t-color-success-contrast: #12131f;
+  --t-color-warning: #e2c38c;
+  --t-color-warning-contrast: #12131f;
+  --t-color-info: #9fd5e8;
+  --t-color-info-hover: #b4deed;
+  --t-color-info-active: #c9e7f2;
+  --t-color-info-contrast: #12131f;
+  --t-color-tag-gray: #b6b9d0;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light[data-t-theme="ember"] {
+  --t-backdrop-veil: 92%;
+  --t-backdrop-veil-landscape: 85%;
+  --t-backdrop-veil-ridges: 86%;
+  --t-color-canvas: #f9eef0;
+  --t-color-app-bg: #fffbfa;
+  --t-color-sidebar-bg: #f9eef0;
+  --t-color-bg: #fcf5f5;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #f7ebee;
+  --t-color-border: #eddbe0;
+  --t-color-border-strong: #d6bcc6;
+  --t-color-text: #27121e;
+  --t-color-text-muted: #3a1b2f;
+  --t-color-accent: #50061f;
+  --t-color-accent-hover: #45051b;
+  --t-color-accent-active: #3a0416;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #a63027;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #1e6742;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #7f501a;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #39144f;
+  --t-color-info-hover: #311144;
+  --t-color-info-active: #290e39;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #3a1b2f;
+  --t-shadow-color: #27121e;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="ember"] {
+  --t-backdrop-veil: 88%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 65%;
+  --t-color-canvas: #1b1119;
+  --t-color-app-bg: #241722;
+  --t-color-sidebar-bg: #1b1119;
+  --t-color-bg: #281a26;
+  --t-color-surface: #2e1e2b;
+  --t-color-surface-2: #362433;
+  --t-color-border: #463143;
+  --t-color-border-strong: #65495f;
+  --t-color-text: #f7e9ed;
+  --t-color-text-muted: #c2a7b4;
+  --t-color-accent: #ffb89a;
+  --t-color-accent-hover: #ffc8b0;
+  --t-color-accent-active: #ffd7c6;
+  --t-color-accent-contrast: #1b1119;
+  --t-color-danger: #f6969c;
+  --t-color-danger-contrast: #1b1119;
+  --t-color-success: #9dddb2;
+  --t-color-success-contrast: #1b1119;
+  --t-color-warning: #edd997;
+  --t-color-warning-contrast: #1b1119;
+  --t-color-info: #f3a2db;
+  --t-color-info-hover: #f6b6e3;
+  --t-color-info-active: #f8cbeb;
+  --t-color-info-contrast: #1b1119;
+  --t-color-tag-gray: #ccb6c1;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.light[data-t-theme="nocturne"] {
+  --t-backdrop-veil: 92%;
+  --t-backdrop-veil-landscape: 85%;
+  --t-backdrop-veil-ridges: 86%;
+  --t-color-canvas: #f8f6fe;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #f8f6fe;
+  --t-color-bg: #fbfaff;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #efebf9;
+  --t-color-border: #cfc6e4;
+  --t-color-border-strong: #8f80b5;
+  --t-color-text: #0c0618;
+  --t-color-text-muted: #291848;
+  --t-color-accent: #34036b;
+  --t-color-accent-hover: #2d035c;
+  --t-color-accent-active: #25024d;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #850f17;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #084c2a;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #643608;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #02292f;
+  --t-color-info-hover: #022328;
+  --t-color-info-active: #011e22;
+  --t-color-info-contrast: #ffffff;
+  --t-color-tag-gray: #291848;
+  --t-shadow-color: #0c0618;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="nocturne"] {
+  --t-backdrop-veil: 88%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 65%;
+  --t-color-canvas: #0a0712;
+  --t-color-app-bg: #100c1a;
+  --t-color-sidebar-bg: #0a0712;
+  --t-color-bg: #140f20;
+  --t-color-surface: #1a1429;
+  --t-color-surface-2: #221a35;
+  --t-color-border: #3d325a;
+  --t-color-border-strong: #75679c;
+  --t-color-text: #fbf9ff;
+  --t-color-text-muted: #d1c8e1;
+  --t-color-accent: #e1beff;
+  --t-color-accent-hover: #e8ccff;
+  --t-color-accent-active: #eedbff;
+  --t-color-accent-contrast: #0a0712;
+  --t-color-danger: #ffb2b7;
+  --t-color-danger-contrast: #0a0712;
+  --t-color-success: #a0f1c4;
+  --t-color-success-contrast: #0a0712;
+  --t-color-warning: #fcde8a;
+  --t-color-warning-contrast: #0a0712;
+  --t-color-info: #43dfea;
+  --t-color-info-hover: #6ce6ef;
+  --t-color-info-active: #96edf3;
+  --t-color-info-contrast: #0a0712;
+  --t-color-tag-gray: #dad3e7;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+
+/* gallery (Gallery): the colours of the backdrop preview app (neutral greys, ink accent, terracotta second colour); no haze. */
+html.light[data-t-theme="gallery"] {
+  --t-backdrop-veil: 92%;
+  --t-backdrop-veil-landscape: 85%;
+  --t-backdrop-veil-ridges: 86%;
+  --t-color-canvas: #f6f6f6;
+  --t-color-app-bg: #ffffff;
+  --t-color-sidebar-bg: #f6f6f6;
+  --t-color-bg: #ffffff;
+  --t-color-surface: #ffffff;
+  --t-color-surface-2: #f6f6f6;
+  --t-color-border: #e3e3e3;
+  --t-color-border-strong: #c8c8c8;
+  --t-color-text: #111111;
+  --t-color-text-muted: #666666;
+  --t-color-accent: #111111;
+  --t-color-accent-hover: #2a2a2a;
+  --t-color-accent-active: #3d3d3d;
+  --t-color-accent-contrast: #ffffff;
+  --t-color-danger: #a03f3c;
+  --t-color-danger-contrast: #ffffff;
+  --t-color-success: #0a7a3d;
+  --t-color-success-contrast: #ffffff;
+  --t-color-warning: #7b5824;
+  --t-color-warning-contrast: #ffffff;
+  --t-color-info: #c8643c;
+  --t-color-info-hover: #d0734d;
+  --t-color-info-active: #d8835f;
+  --t-color-info-contrast: #111111;
+  --t-color-tag-gray: #666666;
+  --t-shadow-color: #111111;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+html.dark[data-t-theme="gallery"] {
+  --t-backdrop-veil: 88%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 65%;
+  --t-color-canvas: #0e0e0e;
+  --t-color-app-bg: #171717;
+  --t-color-sidebar-bg: #0e0e0e;
+  --t-color-bg: #121212;
+  --t-color-surface: #171717;
+  --t-color-surface-2: #1f1f1f;
+  --t-color-border: #262626;
+  --t-color-border-strong: #3a3a3a;
+  --t-color-text: #f1f1f1;
+  --t-color-text-muted: #9a9a9a;
+  --t-color-accent: #f1f1f1;
+  --t-color-accent-hover: #dcdcdc;
+  --t-color-accent-active: #c8c8c8;
+  --t-color-accent-contrast: #0e0e0e;
+  --t-color-danger: #e49b95;
+  --t-color-danger-contrast: #0e0e0e;
+  --t-color-success: #4fd18b;
+  --t-color-success-contrast: #0e0e0e;
+  --t-color-warning: #e0bb87;
+  --t-color-warning-contrast: #0e0e0e;
+  --t-color-info: #e8a98a;
+  --t-color-info-hover: #edb89d;
+  --t-color-info-active: #f2c7b0;
+  --t-color-info-contrast: #0e0e0e;
+  --t-color-tag-gray: #a8a8a8;
+  --t-shadow-color: #000000;
+  --t-color-hover: color-mix(in srgb, var(--t-color-info) 10%, transparent);
+}
+
+/* The looks keep the sidebar transparent on the ground under every set. */
+html.light[data-t-look="canvas-sheet"],
+html.dark[data-t-look="canvas-sheet"],
+html.light[data-t-look="brand-tinted"],
+html.dark[data-t-look="brand-tinted"],
+html.light[data-t-look="frosted"],
+html.dark[data-t-look="frosted"] {
+  --t-color-sidebar-bg: transparent;
+}
+
+/* The three layers of an app shell: 1) the backdrop, one ground for the whole window (--t-app-backdrop: a picture, an abstract
+   or plain, with the veil of the set) and its blur --t-backdrop-blur (the app blurs it on a page with a sheet, not on a page
+   without a sheet, [data-t-no-sheet]); 2) the header and
+   the sidebar: transparent, no lines, no fills, the ink of the set ([data-t-on-backdrop] marks them); 3) the page area: the
+   sheet, one colour (--t-color-app-bg) or glass (--t-sheet-bg over --t-panel-filter). Pictures and abstracts are blurred;
+   patterns (wash, grid, ruled, blueprint, ...) and plain are not. */
+:root {
+  --t-backdrop-blur: 0px;
+}
+html[data-t-backdrop="image"],
+html[data-t-backdrop="landscape"],
+html[data-t-backdrop="ridges"],
+html[data-t-backdrop="dunes"],
+html[data-t-backdrop="lights"],
+html[data-t-backdrop="fields"],
+html[data-t-backdrop="sea"],
+html[data-t-backdrop="meadow"],
+html[data-t-backdrop="ridgeline"],
+html[data-t-backdrop="mountain"],
+html[data-t-backdrop="mirror-lake"],
+html[data-t-backdrop="sand-dunes"],
+html[data-t-backdrop="winter-valley"],
+html[data-t-backdrop="mountain-dawn"],
+html[data-t-backdrop="violet-dusk"],
+html[data-t-backdrop="blue-dawn"],
+html[data-t-backdrop="slate-mist"],
+html[data-t-backdrop="peach-amber"],
+html[data-t-backdrop="mint-morning"],
+html[data-t-backdrop="lavender-cream"] {
+  --t-backdrop-blur: 24px;
+}
+
+/* mountain (every set): the KDE wallpaper "Mountain" by Andy Betts, CC BY-SA 4.0 (dist/backdrops/mountain: LICENSE,
+   ATTRIBUTION.md; T_BACKDROP_CREDITS). The pictures are shipped as plain files, unchanged but for the size; blur and veil
+   are applied here. Under the other sets it lies under the image veil of the set (--t-backdrop-veil). 1280 px wide up to
+   1280 px screens at 1x, else 2560. */
+:root {
+  --t-backdrop-mountain-light: image-set(url("./backdrops/mountain/mountain-light-1280.webp") 1x, url("./backdrops/mountain/mountain-light.webp") 2x);
+  --t-backdrop-mountain-dark: image-set(url("./backdrops/mountain/mountain-dark-1280.webp") 1x, url("./backdrops/mountain/mountain-dark.webp") 2x);
+}
+@media (min-width: 1281px) {
+  :root {
+    --t-backdrop-mountain-light: url("./backdrops/mountain/mountain-light.webp");
+    --t-backdrop-mountain-dark: url("./backdrops/mountain/mountain-dark.webp");
+  }
+}
+html.light[data-t-backdrop="mountain"] {
+  --t-backdrop-mountain: var(--t-backdrop-mountain-light);
+}
+html.dark[data-t-backdrop="mountain"] {
+  --t-backdrop-mountain: var(--t-backdrop-mountain-dark);
+}
+html[data-t-backdrop="mountain"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil), transparent), color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil), transparent)),
+    var(--t-backdrop-mountain);
+  --t-app-backdrop-size: auto, cover;
+}
+
+/* Own pictures (every set; own work, CC0): mirror-lake, sand-dunes, winter-valley, mountain-dawn, violet-dusk and the five
+   variants of mountain-dawn: blue-dawn, slate-mist, peach-amber, mint-morning, lavender-cream. A light and a
+   dark SVG in dist/backdrops/<id>/, blurred under a light veil of the ground, --t-backdrop-veil-picture (made as backdrops,
+   so the picture stays seen; the ink of the header and the sidebar stays readable): 35% light, 50% dark (T_PICTURE_VEIL). */
+html.light {
+  --t-backdrop-veil-picture: 35%;
+}
+html.dark {
+  --t-backdrop-veil-picture: 50%;
+}
+:root {
+  --t-backdrop-mirror-lake-light: url("./backdrops/mirror-lake/mirror-lake-light.svg");
+  --t-backdrop-mirror-lake-dark: url("./backdrops/mirror-lake/mirror-lake-dark.svg");
+  --t-backdrop-sand-dunes-light: url("./backdrops/sand-dunes/sand-dunes-light.svg");
+  --t-backdrop-sand-dunes-dark: url("./backdrops/sand-dunes/sand-dunes-dark.svg");
+  --t-backdrop-winter-valley-light: url("./backdrops/winter-valley/winter-valley-light.svg");
+  --t-backdrop-winter-valley-dark: url("./backdrops/winter-valley/winter-valley-dark.svg");
+  --t-backdrop-mountain-dawn-light: url("./backdrops/mountain-dawn/mountain-dawn-light.svg");
+  --t-backdrop-mountain-dawn-dark: url("./backdrops/mountain-dawn/mountain-dawn-dark.svg");
+  --t-backdrop-violet-dusk-light: url("./backdrops/violet-dusk/violet-dusk-light.svg");
+  --t-backdrop-violet-dusk-dark: url("./backdrops/violet-dusk/violet-dusk-dark.svg");
+  --t-backdrop-blue-dawn-light: url("./backdrops/blue-dawn/blue-dawn-light.svg");
+  --t-backdrop-blue-dawn-dark: url("./backdrops/blue-dawn/blue-dawn-dark.svg");
+  --t-backdrop-slate-mist-light: url("./backdrops/slate-mist/slate-mist-light.svg");
+  --t-backdrop-slate-mist-dark: url("./backdrops/slate-mist/slate-mist-dark.svg");
+  --t-backdrop-peach-amber-light: url("./backdrops/peach-amber/peach-amber-light.svg");
+  --t-backdrop-peach-amber-dark: url("./backdrops/peach-amber/peach-amber-dark.svg");
+  --t-backdrop-mint-morning-light: url("./backdrops/mint-morning/mint-morning-light.svg");
+  --t-backdrop-mint-morning-dark: url("./backdrops/mint-morning/mint-morning-dark.svg");
+  --t-backdrop-lavender-cream-light: url("./backdrops/lavender-cream/lavender-cream-light.svg");
+  --t-backdrop-lavender-cream-dark: url("./backdrops/lavender-cream/lavender-cream-dark.svg");
+}
+html.light[data-t-backdrop="mirror-lake"] {
+  --t-backdrop-picture: var(--t-backdrop-mirror-lake-light);
+}
+html.dark[data-t-backdrop="mirror-lake"] {
+  --t-backdrop-picture: var(--t-backdrop-mirror-lake-dark);
+}
+html.light[data-t-backdrop="sand-dunes"] {
+  --t-backdrop-picture: var(--t-backdrop-sand-dunes-light);
+}
+html.dark[data-t-backdrop="sand-dunes"] {
+  --t-backdrop-picture: var(--t-backdrop-sand-dunes-dark);
+}
+html.light[data-t-backdrop="winter-valley"] {
+  --t-backdrop-picture: var(--t-backdrop-winter-valley-light);
+}
+html.dark[data-t-backdrop="winter-valley"] {
+  --t-backdrop-picture: var(--t-backdrop-winter-valley-dark);
+}
+html.light[data-t-backdrop="mountain-dawn"] {
+  --t-backdrop-picture: var(--t-backdrop-mountain-dawn-light);
+}
+html.dark[data-t-backdrop="mountain-dawn"] {
+  --t-backdrop-picture: var(--t-backdrop-mountain-dawn-dark);
+}
+html.light[data-t-backdrop="violet-dusk"] {
+  --t-backdrop-picture: var(--t-backdrop-violet-dusk-light);
+}
+html.dark[data-t-backdrop="violet-dusk"] {
+  --t-backdrop-picture: var(--t-backdrop-violet-dusk-dark);
+}
+html.light[data-t-backdrop="blue-dawn"] {
+  --t-backdrop-picture: var(--t-backdrop-blue-dawn-light);
+}
+html.dark[data-t-backdrop="blue-dawn"] {
+  --t-backdrop-picture: var(--t-backdrop-blue-dawn-dark);
+}
+html.light[data-t-backdrop="slate-mist"] {
+  --t-backdrop-picture: var(--t-backdrop-slate-mist-light);
+}
+html.dark[data-t-backdrop="slate-mist"] {
+  --t-backdrop-picture: var(--t-backdrop-slate-mist-dark);
+}
+html.light[data-t-backdrop="peach-amber"] {
+  --t-backdrop-picture: var(--t-backdrop-peach-amber-light);
+}
+html.dark[data-t-backdrop="peach-amber"] {
+  --t-backdrop-picture: var(--t-backdrop-peach-amber-dark);
+}
+html.light[data-t-backdrop="mint-morning"] {
+  --t-backdrop-picture: var(--t-backdrop-mint-morning-light);
+}
+html.dark[data-t-backdrop="mint-morning"] {
+  --t-backdrop-picture: var(--t-backdrop-mint-morning-dark);
+}
+html.light[data-t-backdrop="lavender-cream"] {
+  --t-backdrop-picture: var(--t-backdrop-lavender-cream-light);
+}
+html.dark[data-t-backdrop="lavender-cream"] {
+  --t-backdrop-picture: var(--t-backdrop-lavender-cream-dark);
+}
+html[data-t-backdrop="mirror-lake"],
+html[data-t-backdrop="sand-dunes"],
+html[data-t-backdrop="winter-valley"],
+html[data-t-backdrop="mountain-dawn"],
+html[data-t-backdrop="violet-dusk"],
+html[data-t-backdrop="blue-dawn"],
+html[data-t-backdrop="slate-mist"],
+html[data-t-backdrop="peach-amber"],
+html[data-t-backdrop="mint-morning"],
+html[data-t-backdrop="lavender-cream"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil-picture), transparent), color-mix(in srgb, var(--t-color-canvas) var(--t-backdrop-veil-picture), transparent)),
+    var(--t-backdrop-picture);
+  --t-app-backdrop-size: auto, cover;
+}
+
+/* mountain under its own three sets (mountain-snow, mountain-sky, mountain-glass): their own veil or scrim and blur. */
+
+/* Snowfield: blurred (24px) under a veil of the ground, 90% / 54%; glass of the sheet allowed: 60% / 80% */
+html.light[data-t-theme="mountain-snow"][data-t-backdrop="mountain"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #e4f1f4 90%, transparent), color-mix(in srgb, #e4f1f4 90%, transparent)),
+    var(--t-backdrop-mountain-light);
+}
+html.dark[data-t-theme="mountain-snow"][data-t-backdrop="mountain"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #151618 54%, transparent), color-mix(in srgb, #151618 54%, transparent)),
+    var(--t-backdrop-mountain-dark);
+}
+html.light[data-t-theme="mountain-snow"][data-t-backdrop="mountain"][data-t-glass] {
+  --t-glass-mix: 60%;
+}
+html.dark[data-t-theme="mountain-snow"][data-t-backdrop="mountain"][data-t-glass] {
+  --t-glass-mix: 80%;
+}
+html[data-t-theme="mountain-snow"][data-t-backdrop="mountain"][data-t-glass] {
+  --t-sheet-bg: color-mix(in srgb, var(--t-color-app-bg) var(--t-glass-mix), transparent);
+  --t-panel-filter: var(--t-glass-filter);
+}
+
+/* Skyline: sharp (no blur) under a dark scrim, 49% / 14%; the header and the sidebar wear light ink in both modes; no glass */
+html.light[data-t-theme="mountain-sky"][data-t-backdrop="mountain"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #0b181d 49%, transparent), color-mix(in srgb, #0b181d 49%, transparent)),
+    var(--t-backdrop-mountain-light);
+}
+html.dark[data-t-theme="mountain-sky"][data-t-backdrop="mountain"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #0b0c11 14%, transparent), color-mix(in srgb, #0b0c11 14%, transparent)),
+    var(--t-backdrop-mountain-dark);
+}
+html[data-t-theme="mountain-sky"][data-t-backdrop="mountain"] {
+  --t-backdrop-blur: 0px;
+}
+html[data-t-theme="mountain-sky"][data-t-backdrop="mountain"] [data-t-on-backdrop] {
+  --t-color-text: #f5fafb;
+  --t-color-text-muted: #c9d7dc;
+  --t-color-accent: #f6dadf;
+  --t-color-accent-hover: #ffffff;
+  --t-color-accent-active: #ffffff;
+  --t-color-accent-contrast: #141517;
+  --t-color-accent-plain-bg: color-mix(in srgb, #f6dadf 14%, transparent);
+  --t-color-info: #ddf4f6;
+  --t-color-info-hover: #ffffff;
+  --t-color-info-active: #ffffff;
+  --t-color-info-contrast: #141517;
+  --t-color-info-plain-bg: color-mix(in srgb, #ddf4f6 12%, transparent);
+  --t-color-hover: color-mix(in srgb, #ffffff 8%, transparent);
+  --t-color-neutral-hover: var(--t-color-hover);
+  --t-color-neutral-plain-bg: var(--t-color-hover);
+  --t-color-border: color-mix(in srgb, #ffffff 16%, transparent);
+  --t-color-border-strong: color-mix(in srgb, #ffffff 30%, transparent);
+  --t-color-surface: color-mix(in srgb, #000000 28%, transparent);
+  --t-color-surface-2: color-mix(in srgb, #000000 18%, transparent);
+  --t-color-focus-ring: color-mix(in srgb, #f6dadf 55%, transparent);
+  --t-color-tag-gray: #c9d7dc;
+  --t-color-danger: #e19e89;
+  --t-color-success: #87e19b;
+  --t-color-warning: #e1c787;
+  color: var(--t-color-text);
+}
+html[data-t-theme="mountain-sky"][data-t-glass] {
+  --t-glass-filter: none;
+  --t-glass-mix: 100%;
+}
+
+/* Glacier: strongly blurred (80px) under a veil, 90% / 80%; the sheet is glass, 55% over blur(24px) saturate(1.4) */
+html.light[data-t-theme="mountain-glass"][data-t-backdrop="mountain"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #e3eff3 90%, transparent), color-mix(in srgb, #e3eff3 90%, transparent)),
+    var(--t-backdrop-mountain-light);
+}
+html.dark[data-t-theme="mountain-glass"][data-t-backdrop="mountain"] {
+  --t-app-backdrop:
+    linear-gradient(color-mix(in srgb, #121415 80%, transparent), color-mix(in srgb, #121415 80%, transparent)),
+    var(--t-backdrop-mountain-dark);
+}
+html[data-t-theme="mountain-glass"][data-t-backdrop="mountain"] {
+  --t-backdrop-blur: 80px;
+  --t-glass-filter: blur(24px) saturate(1.4);
+  --t-glass-mix: 55%;
+  --t-sheet-bg: color-mix(in srgb, var(--t-color-app-bg) var(--t-glass-mix), transparent);
+  --t-panel-filter: var(--t-glass-filter);
 }

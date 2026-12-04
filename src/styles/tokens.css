@@ -54,6 +54,9 @@
   --t-control-h-medium: 2.25rem; /* 36px */
   --t-control-h-large: 2.5rem;   /* 40px */
 
+  /* Header row: the app sidebar brand row and the page header row share this exact height */
+  --t-shell-header-height: 3.25rem; /* 52px */
+
   /* Focus ring */
   --t-focus-ring: 2px;
   --t-focus-offset: 2px;
@@ -75,9 +78,14 @@
 }
 
 /* Derived tokens are re-declared on every scope so a subtree override recomputes them. */
-:root, [data-t-motion] {
+:root, [data-t-motion], [data-t-nest] {
   --t-duration: calc(150ms * var(--t-motion-scale));
   --t-duration-slow: calc(280ms * var(--t-motion-scale) * var(--t-motion-move));
+  /* Nested radius: a rounded box gives its radius (--t-nest-radius) and the gap from its edge to its content (--t-nest-gap);
+     on that box ([data-t-nest]) --t-radius-nested = max(0, radius − gap), inherited by the content. */
+  --t-radius-nested: max(0px, calc(var(--t-nest-radius, 0px) - var(--t-nest-gap, 0px)));
+  /* the switch between the light and the dark theme (a whole-page transition) */
+  --t-duration-theme: calc(500ms * var(--t-motion-scale) * var(--t-motion-move));
 }
 
 [data-t-motion="full"]    { --t-motion-scale: 1; --t-motion-move: 1; }
