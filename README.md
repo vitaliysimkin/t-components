@@ -184,9 +184,35 @@ document.documentElement.dataset.tTheme = 'graphite'
 
 Текст: `TMarkdown` (з `@vitaliysimkin/t-components/markdown`).
 
+Розклад: `TScheduleSentence` (з `@vitaliysimkin/t-components/schedule`, див. нижче).
+
 Оверлеї / сповіщення: `TModalBox`, `TModalBoxHost`, `TInputModalBox`, `TNotifications`.
 
 Живі приклади кожного — в [playground](https://vitaliysimkin.github.io/t-components/).
+
+### TScheduleSentence
+
+Окрема частина пакета (у core-бандл не входить, глобально не реєструється). Розклад, який читають і правлять як одне речення: «On weekdays at 10:00 · Kyiv (Europe/Kyiv), UTC+02:00». Кожна частина речення — кнопка з власним поповером; «+» додає частину (ще один час, інші дні зі своїм часом, початок, кінець, пропущені дати).
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { TScheduleSentence, toCrons, fromCrons, type TScheduleValue } from '@vitaliysimkin/t-components/schedule'
+
+const schedule = ref<TScheduleValue | null>(fromCrons(['0 10 * * 1-5'], 'Europe/Kyiv'))
+// на бекенд: toCrons(schedule.value) → { crons, timeZone, outside, extended }
+</script>
+
+<template>
+  <TScheduleSentence v-model="schedule" locale="uk" optional />
+</template>
+```
+
+- `v-model`: `TScheduleValue | null` — `{ rules, timeZone, start?, end?, skip? }`; `null` = без розкладу (лише з `optional`). Правило: `week` (кожні `every` тижнів у `days` о `times`), `month` (дата, останній день, n-й / останній день тижня), `interval` (кожні N хвилин / годин у вікні `from`–`to` у `days`), `cron` (cron без форми речення, як є).
+- Пропи: `variant` (`plain` — без рамки, за замовчуванням; `input` — рамка `TInput`), `locale` (`en` | `uk`), `messages` (перевизначення текстів), `readonly` (просте речення без кнопок, напр. з календаря; `source` — назва джерела після речення), `disabled`, `optional`, `nextRuns` (наступні запуски біля правого краю, підказка при наведенні — наступні 5 у поясі розкладу: `text` — приглушений текст «Next: Mon 8 Dec, 15:00», `icon` — іконка, `auto` (за замовчуванням) — текст, коли контрол не вужчий за 36rem (ResizeObserver), інакше іконка, `none` — без них; не показуються з `disabled` і без запусків; екранні читачі отримують їх через `aria-describedby`), `defaultTimeZone`, `timeZones`, `zoneName`, `error`.
+- Пояс у реченні короткий (`Kyiv, UTC+2`); повна назва з IANA-id і зсувом — у підказці, `aria-label` і списку поясів. Дні тижня з власним часом — окремі частини речення: «On Mondays at 15:00 and Wed–Fri at 11:00»; день, обраний в одній частині, переходить туди з іншої.
+- `toCrons(value)` дає 5-польові crons (Cronos `CronFormat.Standard`; `extended` — є `L` / `#`) і `outside` — що crons не несуть і має застосувати бекенд: `everyNWeeks` (кожні N тижнів від тижня `start`), `start`, `end` (дата або кількість запусків від `start`), `skip`. `fromCrons(crons, timeZone)` читає crons назад; cron без форми речення лишається правилом `cron`. `nextRuns(value, n)` — наступні запуски з урахуванням DST; `describeSchedule(value, SCHEDULE_MESSAGES.uk)` — речення текстом (для списків, листів, екранних читачів).
+- Зміна поясу зберігає настінний час (10:00 лишається 10:00 у новому поясі). Час у прогалині DST спрацьовує в кінці прогалини, двічі повторений — у перший раз.
 
 ---
 

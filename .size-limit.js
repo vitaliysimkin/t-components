@@ -73,6 +73,18 @@ export default [
     "limit": "2 KB"
   },
   {
+    "name": "Schedule (opt-in)",
+    "path": "dist/schedule.js",
+    "ignore": [
+      "vue",
+      "@iconify/vue",
+      "@vueuse/core",
+      "vue-router",
+      "codemirror"
+    ],
+    "limit": "24 KB"
+  },
+  {
     "name": "Styles",
     "path": "dist/index.css",
     // the backdrop pictures are separate files: measure the CSS alone

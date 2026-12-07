@@ -39,6 +39,11 @@
       "import": "./dist/motion.js",
       "require": "./dist/motion.cjs"
     },
+    "./schedule": {
+      "types": "./dist/schedule/index.d.ts",
+      "import": "./dist/schedule.js",
+      "require": "./dist/schedule.cjs"
+    },
     "./global": {
       "types": "./dist/globalComponents.d.ts"
     },
