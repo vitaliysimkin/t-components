@@ -58,4 +58,64 @@ describe('TActionBar', () => {
     const { queryByText } = render(TActionBar, { props: { items: [items()[0]] } })
     expect(queryByText('⋯')).toBeNull()
   })
+
+  it('a leaf of the menu closes it after the action', async () => {
+    const list = items()
+    const { getByText } = render(TActionBar, { props: { items: list } })
+    getByText('⋯').click()
+    await nextTick()
+    getByText('Copy').click()
+    await nextTick()
+    expect(list[1].action).toHaveBeenCalled()
+    expect(document.body.querySelector('.t-dropdown-panel')).toBeNull()
+  })
+
+  it('an item with children opens its submenu with a back row', async () => {
+    const pdf = vi.fn()
+    const list = [
+      { id: 'export', label: 'Export', children: [
+        { id: 'pdf', label: 'PDF', action: pdf },
+        { id: 'csv', label: 'CSV', disabled: true, action: vi.fn() },
+      ] },
+      { id: 'copy', label: 'Copy', action: vi.fn() },
+    ]
+    const { getByText, queryByText } = render(TActionBar, { props: { items: list, backLabel: 'Назад' } })
+    getByText('⋯').click()
+    await nextTick()
+    const exp = getByText('Export').closest('button')!
+    expect(exp.getAttribute('aria-haspopup')).toBe('menu')
+    expect(queryByText('PDF')).toBeNull()
+    exp.click()
+    await nextTick()
+    expect(document.body.querySelector('.t-dropdown-panel')).not.toBeNull()
+    expect(queryByText('Copy')).toBeNull()
+    expect(getByText('CSV').closest('button')!.disabled).toBe(true)
+    const back = document.body.querySelector('.t-action-bar__back') as HTMLButtonElement
+    expect(back.textContent?.trim()).toBe('Export')
+    expect(back.getAttribute('aria-label')).toBe('Назад')
+    back.click()
+    await nextTick()
+    expect(getByText('Copy')).toBeTruthy()
+    getByText('Export').closest('button')!.click()
+    await nextTick()
+    getByText('PDF').click()
+    await nextTick()
+    expect(pdf).toHaveBeenCalled()
+    expect(document.body.querySelector('.t-dropdown-panel')).toBeNull()
+  })
+
+  it('the menu opens again at its top level', async () => {
+    const list = [{ id: 'export', label: 'Export', children: [{ id: 'pdf', label: 'PDF', action: vi.fn() }] }]
+    const { getByText, queryByText } = render(TActionBar, { props: { items: list } })
+    getByText('⋯').click()
+    await nextTick()
+    getByText('Export').closest('button')!.click()
+    await nextTick()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    getByText('⋯').click()
+    await nextTick()
+    expect(getByText('Export')).toBeTruthy()
+    expect(queryByText('PDF')).toBeNull()
+  })
 })
