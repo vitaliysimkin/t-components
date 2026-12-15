@@ -174,6 +174,14 @@ function removeRule(i: number) {
 }
 
 const rule = (i: number | undefined) => (i === undefined ? undefined : value.value?.rules[i])
+/** The same rule with the fields of its kind, for the template: the build (vite-plugin-dts) does not read casts to object types there. */
+const fields = (i: number | undefined) => rule(i) as unknown as {
+  unit?: 'minute' | 'hour'
+  every: number
+  days: TWeekday[]
+  times?: string[]
+  on: TScheduleMonthDay & { date: number; nth: 1; weekday: TWeekday }
+}
 
 function todayIso(): string {
   const tz = value.value?.timeZone ?? browserTimeZone()
@@ -862,14 +870,14 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                             type="number"
                             size="small"
                             :min="rule(seg.rule)!.repeat === 'week' ? 2 : 1"
-                            :max="rule(seg.rule)!.repeat === 'week' ? 52 : (rule(seg.rule) as { unit?: string }).unit === 'hour' ? 23 : 59"
-                            :model-value="(rule(seg.rule) as { every: number }).every"
+                            :max="rule(seg.rule)!.repeat === 'week' ? 52 : fields(seg.rule).unit === 'hour' ? 23 : 59"
+                            :model-value="fields(seg.rule).every"
                             @update:model-value="setEvery(seg.rule!, $event)"
                           />
                           <span>{{
                             rule(seg.rule)!.repeat === 'week'
                               ? msg.weeksUnit
-                              : (rule(seg.rule) as { unit?: string }).unit === 'hour'
+                              : fields(seg.rule).unit === 'hour'
                                 ? msg.hoursUnit
                                 : msg.minutesUnit
                           }}</span>
@@ -892,7 +900,7 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                           size="small"
                           :aria-label="msg.part.days"
                           :options="dayOptions"
-                          :model-value="(rule(seg.rule) as { days: TWeekday[] }).days"
+                          :model-value="fields(seg.rule).days"
                           @update:model-value="setDays(seg.rule!, $event)"
                         />
                         <div
@@ -928,11 +936,11 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                           size="small"
                           mandatory
                           :options="monthModeOptions"
-                          :model-value="monthMode((rule(seg.rule) as { on: TScheduleMonthDay }).on)"
+                          :model-value="monthMode(fields(seg.rule).on)"
                           @update:model-value="setMonthMode(seg.rule!, $event)"
                         />
                         <label
-                          v-if="monthMode((rule(seg.rule) as { on: TScheduleMonthDay }).on) === 'date'"
+                          v-if="monthMode(fields(seg.rule).on) === 'date'"
                           class="t-sched__row"
                         >
                           <span>{{ msg.dayOfMonth }}</span>
@@ -943,26 +951,26 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                             min="1"
                             max="31"
                             data-autofocus
-                            :model-value="((rule(seg.rule) as { on: { date: number } }).on).date"
+                            :model-value="fields(seg.rule).on.date"
                             @update:model-value="setMonthDate(seg.rule!, $event)"
                           />
                         </label>
-                        <template v-if="monthMode((rule(seg.rule) as { on: TScheduleMonthDay }).on) === 'nth'">
+                        <template v-if="monthMode(fields(seg.rule).on) === 'nth'">
                           <TButtonGroup
                             mode="plain"
                             size="small"
                             mandatory
                             :options="nthOptions"
-                            :model-value="((rule(seg.rule) as { on: { nth: 1 } }).on).nth"
-                            @update:model-value="setMonth(seg.rule!, { nth: $event as 1, weekday: ((rule(seg.rule) as { on: { weekday: TWeekday } }).on).weekday })"
+                            :model-value="fields(seg.rule).on.nth"
+                            @update:model-value="setMonth(seg.rule!, { nth: $event as 1, weekday: fields(seg.rule).on.weekday })"
                           />
                           <TButtonGroup
                             mode="plain"
                             size="small"
                             mandatory
                             :options="dayLongOptions"
-                            :model-value="((rule(seg.rule) as { on: { weekday: TWeekday } }).on).weekday"
-                            @update:model-value="setMonth(seg.rule!, { nth: ((rule(seg.rule) as { on: { nth: 1 } }).on).nth, weekday: $event as TWeekday })"
+                            :model-value="fields(seg.rule).on.weekday"
+                            @update:model-value="setMonth(seg.rule!, { nth: fields(seg.rule).on.nth, weekday: $event as TWeekday })"
                           />
                         </template>
                       </template>
@@ -991,7 +999,7 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                           @update:minute="pickTime(seg.rule!, seg.index!, null, $event)"
                         />
                         <TButton
-                          v-if="((rule(seg.rule) as { times?: string[] })?.times?.length ?? 0) > 1"
+                          v-if="(fields(seg.rule)?.times?.length ?? 0) > 1"
                           type="button"
                           size="small"
                           mode="text"

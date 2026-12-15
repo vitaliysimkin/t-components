@@ -3,7 +3,7 @@
 // resizable columns and the fill (the rows scroll inside, the header row and the pager stay) are on by default; loading,
 // empty and error states; refresh(); the sort and the column widths are saved under `storageKey` (localStorage).
 // Every other TTable prop and listener (size, expanded, selectable, cards, wrap, clickable, frameless, rowActions, row-click, row-dblclick, texts) passes through.
-import { computed, isRef, onMounted, ref, useSlots, watch, type Ref, type Slots } from 'vue'
+import { computed, isRef, onMounted, ref, watch, type Ref } from 'vue'
 import { compareValues } from './compare'
 import TTable, { type TTableColumn, type TTableSort } from './TTable.vue'
 import Empty from './TEmpty.vue'
@@ -54,7 +54,7 @@ const props = withDefaults(
   }
 )
 
-defineSlots<{
+const slots = defineSlots<{
   empty?: () => unknown
   loading?: () => unknown
   [slot: `cell-${string}`]: ((scope: { row: T; value: unknown; index: number }) => unknown) | undefined
@@ -64,7 +64,6 @@ defineSlots<{
   card?: (scope: { row: T }) => unknown
   'row-actions'?: (scope: { row: T }) => unknown
 }>()
-const slots: Slots = useSlots()
 /** The slots passed on to TTable as they are (`empty` is wrapped for the error state). */
 const forwarded = computed<`cell-${string}`[]>(() => Object.keys(slots).filter((n) => n !== 'empty') as `cell-${string}`[])
 
