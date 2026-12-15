@@ -579,22 +579,20 @@ describe('TScheduleSentence', () => {
       expect(document.activeElement).toBe(last)
     })
 
-    it('arrows choose the repeat and the focus follows the options to the popover of the days and back', async () => {
-      const model = ref<TScheduleValue | null>(weekdays())
-      render(() => h(TScheduleSentence, { modelValue: model.value, 'onUpdate:modelValue': (v: TScheduleValue | null) => { model.value = v } }))
-      await openToken('repeat:0')
-      await frame()
-      const press = async () => {
-        vi.setSystemTime(Date.now() + 10)
-        await fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-        for (let k = 0; k < 6; k++) await frame()
-        return [document.activeElement!.getAttribute('role'), document.activeElement!.textContent!.trim()]
-      }
-      expect(await press()).toEqual(['radio', 'Every week'])
-      expect(document.activeElement!.closest('.t-sched__pop')!.getAttribute('aria-label')).toBe('Days')
-      expect(await press()).toEqual(['radio', 'Every N weeks'])
-      expect(await press()).toEqual(['radio', 'Every month'])
-      expect(model.value!.rules[0]!.repeat).toBe('month')
+    it.each([
+      ['repeat:0', weekdays(), 'Every day'],
+      ['days:0', { rules: [{ repeat: 'week', every: 1, days: [1], times: ['10:00'] }], timeZone: KYIV } as TScheduleValue, 'Every day'],
+    ])('%s: arrows, Home and End only move the focus, a click chooses', async (key, modelValue, first) => {
+      const { emitted, last } = mount({ modelValue })
+      const p = await openToken(key)
+      const checked = p.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')!
+      checked.focus()
+      for (const k of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home']) await fireEvent.keyDown(document.activeElement!, { key: k })
+      expect(document.activeElement!.textContent!.trim()).toBe(first)
+      expect(checked.getAttribute('aria-checked')).toBe('true')
+      expect(emitted).toEqual([])
+      await fireEvent.click(document.activeElement!)
+      expect(last()!.rules[0]).toMatchObject({ repeat: 'week', days: [0, 1, 2, 3, 4, 5, 6] })
     })
 
     it('time zone: combobox + listbox, arrows move the active option', async () => {

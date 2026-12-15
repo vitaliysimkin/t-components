@@ -51,6 +51,19 @@ describe('TRadioGroup', () => {
     expect(emitted('update:modelValue')).toEqual([['d'], ['a'], ['d'], ['a'], ['d']])
   })
 
+  it('manual: the arrows, Home and End only move the focus, a click chooses', async () => {
+    const { emitted, items } = setup({ manual: true })
+    items[1]!.focus()
+    for (const [at, key, to] of [[1, 'ArrowDown', 3], [3, 'Home', 0], [0, 'End', 3]] as const) {
+      await fireEvent.keyDown(items[at]!, { key })
+      expect(document.activeElement).toBe(items[to])
+    }
+    expect(items.map((i) => i.tabIndex)).toEqual([-1, -1, -1, 0])
+    expect(emitted('update:modelValue')).toBeUndefined()
+    await fireEvent.click(items[3]!)
+    expect(emitted('update:modelValue')).toEqual([['d']])
+  })
+
   it('multiple: the arrows change nothing', async () => {
     const { emitted, items } = setup({ multiple: true, modelValue: [] })
     items[0]!.focus()
