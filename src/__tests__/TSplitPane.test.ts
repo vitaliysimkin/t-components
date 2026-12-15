@@ -102,4 +102,79 @@ describe('TSplitPane', () => {
     await fireEvent.pointerUp(handle, { clientY: 130, pointerId: 1 })
     expect(ends.at(-1)).toBe(230)
   })
+
+  describe('unit="ratio"', () => {
+    // 1000px wide container; the handle has no size in jsdom
+    const ratio = (props: Record<string, unknown> = {}) => {
+      const u = setup({ unit: 'ratio', min: 280, minEnd: 280, ...props })
+      Object.defineProperty(u.container.querySelector('.t-split-pane'), 'clientWidth', { value: 1000 })
+      return u
+    }
+
+    it('starts at a half; arrows move by 2 %, Shift by largeStep, Enter and double click reset', async () => {
+      const { handle, updates, ends } = ratio()
+      expect(handle.getAttribute('aria-valuenow')).toBe('50')
+      await fireEvent.keyDown(handle, { key: 'ArrowRight' })
+      expect(updates.at(-1)).toBe(0.52)
+      await fireEvent.keyDown(handle, { key: 'ArrowLeft', shiftKey: true })
+      expect(updates.at(-1)).toBe(0.42)
+      expect(ends.at(-1)).toBe(0.42)
+      await fireEvent.keyDown(handle, { key: 'Enter' })
+      expect(updates.at(-1)).toBe(0.5)
+      await fireEvent.keyDown(handle, { key: 'ArrowRight' })
+      await fireEvent.dblClick(handle)
+      expect(updates.at(-1)).toBe(0.5)
+    })
+
+    it('keeps min and minEnd in px, each capped at 45 %, and max as a share', async () => {
+      const a = ratio()
+      await fireEvent.keyDown(a.handle, { key: 'Home' })
+      expect(a.updates.at(-1)).toBe(0.28)
+      await fireEvent.keyDown(a.handle, { key: 'End' })
+      expect(a.updates.at(-1)).toBe(0.72)
+      const b = ratio({ min: 800, minEnd: 800 })
+      await fireEvent.keyDown(b.handle, { key: 'Home' })
+      expect(b.updates.at(-1)).toBe(0.45)
+      await fireEvent.keyDown(b.handle, { key: 'End' })
+      expect(b.updates.at(-1)).toBe(0.55)
+      const c = ratio({ minEnd: 0, max: 0.75 })
+      await fireEvent.keyDown(c.handle, { key: 'End' })
+      expect(c.updates.at(-1)).toBe(0.75)
+    })
+
+    it('drags by the share of the container from the visible place', async () => {
+      const { handle, updates, ends } = ratio({ modelValue: 0.1 })
+      await fireEvent.pointerDown(handle, { button: 0, clientX: 280, pointerId: 1 })
+      await fireEvent.pointerMove(handle, { clientX: 380, pointerId: 1 })
+      expect(updates).toEqual([0.38])
+      await fireEvent.pointerUp(handle, { clientX: 380, pointerId: 1 })
+      expect(ends).toEqual([0.38])
+    })
+  })
+
+  it('hidden: its class, focus and keyboard', async () => {
+    const { container, handle, updates } = setup({ variant: 'hidden', modelValue: 200 })
+    expect(container.querySelector('.t-split-pane.variant-hidden')).not.toBeNull()
+    expect(handle.tabIndex).toBe(0)
+    await fireEvent.keyDown(handle, { key: 'ArrowRight' })
+    expect(updates).toEqual([210])
+  })
+
+  it('scroll="page" marks the root, panes scroll themselves by default', () => {
+    const root = (p = {}) => setup(p).container.querySelector('.t-split-pane')!.classList
+    expect(root().contains('is-page')).toBe(false)
+    expect(root({ scroll: 'page' }).contains('is-page')).toBe(true)
+  })
+
+  it('nested: dragging the outer one leaves the inner one alone', async () => {
+    const { container } = render({
+      components: { TSplitPane },
+      template: '<TSplitPane variant="gutter"><template #end><TSplitPane variant="gutter" orientation="horizontal" /></template></TSplitPane>',
+    })
+    const [outer, inner] = container.querySelectorAll('.t-split-pane')
+    await fireEvent.pointerDown(outer.querySelector(':scope > [role="separator"]')!, { button: 0, pointerId: 1 })
+    expect(outer.classList.contains('is-dragging')).toBe(true)
+    expect(inner.classList.contains('is-dragging')).toBe(false)
+    expect(inner.classList.contains('is-horizontal')).toBe(true)
+  })
 })

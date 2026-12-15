@@ -224,15 +224,9 @@
 import { computed, ref, watch, onMounted, onBeforeUnmount, getCurrentInstance } from 'vue'
 import type {} from 'vue-router'
 import Icon from './TIcon.vue'
+import { isNavItemActive, type TNavMenuItem } from './nav'
 
-/** Menu item shape — mirrors TSidebar. */
-interface MenuItem {
-  route: string
-  title: string
-  icon: string
-  activeRoutes?: string[]
-  color?: string
-}
+type MenuItem = TNavMenuItem
 
 /** Public props for TBottomNav. */
 export interface TBottomNavProps {
@@ -296,15 +290,7 @@ const pinned = computed<(MenuItem | undefined)[]>(() => {
 const leftItems = computed(() => [pinned.value[0], pinned.value[1]])
 const rightItems = computed(() => [pinned.value[2], pinned.value[3]])
 
-const isMenuItemActive = (item: MenuItem) => {
-  const currentPath = route.value.path
-  if (item.activeRoutes) {
-    return item.activeRoutes.some(
-      (r) => currentPath === r || currentPath.startsWith(r + '/')
-    )
-  }
-  return currentPath === item.route
-}
+const isMenuItemActive = (item: MenuItem) => isNavItemActive(item, route.value)
 
 // Center button is "active" when the current route is NOT covered by any pinned item.
 const centerActive = computed(() => {
