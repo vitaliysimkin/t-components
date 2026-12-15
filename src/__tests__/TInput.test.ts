@@ -111,4 +111,16 @@ describe('TInput', () => {
     expect(color('neutral')).toBeNull()
     expect(color()).toBeNull()
   })
+
+  it('the id is on the input only, the other attributes on the root as well', () => {
+    const { container } = render(TInput, { attrs: { id: 'x', class: 'extra', 'data-a': '1' } })
+    const root = container.firstElementChild!
+    const input = container.querySelector('input')!
+    expect(root.hasAttribute('id')).toBe(false)
+    expect(input.id).toBe('x')
+    for (const el of [root, input]) {
+      expect(el.classList.contains('extra')).toBe(true)
+      expect(el.getAttribute('data-a')).toBe('1')
+    }
+  })
 })

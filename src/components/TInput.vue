@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
 import Icon from './TIcon.vue'
 import type { TElementSize, TTone } from './types'
+
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -37,6 +39,10 @@ defineSlots<{
   suffix?: () => unknown
 }>()
 
+// The attributes go to the root and to the input; the id only to the input, so that a label finds it.
+const attrs = useAttrs()
+const rootAttrs = computed(() => ({ ...attrs, id: undefined }))
+
 const inputRef = ref<HTMLInputElement | null>(null)
 
 const hasError = computed(() => props.error !== false && props.error !== '' && props.error !== undefined)
@@ -58,7 +64,10 @@ const handleClear = () => {
 </script>
 
 <template>
-  <div class="t-input-root">
+  <div
+    class="t-input-root"
+    v-bind="rootAttrs"
+  >
     <div
       class="t-input-wrapper"
       :class="`size-${props.size}`"
