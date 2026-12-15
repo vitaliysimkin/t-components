@@ -32,10 +32,11 @@ describe('TDialogBody', () => {
     expect(w.get('button[type=submit]').attributes('disabled')).toBeDefined()
   })
 
-  it('the main button is accent, red only with danger; the error is in the bottom row', async () => {
+  it('the main button is accent, red only with danger; the error is a danger banner above the buttons', async () => {
     const w = mount(TDialogBody, { props: { ...props, error: 'Failed' }, slots: { default: '<i />' } })
     expect(w.get('button[type=submit]').attributes('variant')).toBe('accent')
-    expect(w.get('footer [role=alert]').text()).toBe('Failed')
+    expect(w.get('.t-banner--danger').text()).toBe('Failed')
+    expect(w.get('.t-dialog-body__error').element.nextElementSibling?.tagName).toBe('FOOTER')
     await w.setProps({ danger: true })
     expect(w.get('button[type=submit]').attributes('variant')).toBe('danger')
   })
@@ -47,6 +48,16 @@ describe('TDialogBody', () => {
     expect(w.emitted('submit')).toBeUndefined()
     expect(mount(TDialogBody, { props, slots: { footer: 'own' } }).get('footer').text()).toBe('own')
   })
+})
+
+it('one alert: compact, with the slot footer, without buttons', () => {
+  const error = 'Failed'
+  const all = [
+    mount(TConfirmDialog, { props: { error } }),
+    mount(TDialogBody, { props: { error }, slots: { footer: 'own' } }),
+    mount(TDialogBody, { props: { error } }),
+  ]
+  for (const w of all) expect(w.findAll('[role=alert]').map((x) => x.text())).toEqual(['Failed'])
 })
 
 describe('TConfirmDialog', () => {
