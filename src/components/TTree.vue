@@ -211,6 +211,7 @@ function toggleCheck(node: TTreeNode<T>) {
 
 // ─── Handlers ────────────────────────────────────────────────────────────────
 
+const bare = computed(() => !!props.rowAttrs)
 const SlotOnly: FunctionalComponent = (_, { slots: own }) => own.default?.()
 const root = useTemplateRef<HTMLElement>('root')
 
@@ -249,7 +250,7 @@ function onKeydown(event: KeyboardEvent, node: TTreeNode<T>, index: number) {
       break
     case ' ':
     case 'Enter':
-      if (!onRow || props.rowAttrs) return // a button does it itself
+      if (!onRow || bare.value) return // a button does it itself
       if (event.key === ' ' && props.selectable) toggleCheck(node)
       else onNodeClick(node)
       break
@@ -273,11 +274,11 @@ function onToggleClick(event: MouseEvent, node: TTreeNode<T>) {
     :aria-multiselectable="selectable ? true : undefined"
   >
     <component
-      :is="rowAttrs ? 'button' : 'div'"
+      :is="bare ? 'button' : 'div'"
       v-for="(node, index) in visibleNodes"
       :key="node.key"
-      :class="rowAttrs ? undefined : ['t-tree__node', `level-${node.level}`, { 'has-children': node.hasChildren, 'is-expanded': isExpanded(node.key) }]"
-      :style="rowAttrs ? undefined : { '--t-tree-node-indent': `${node.level * 1.25}rem` }"
+      :class="bare ? undefined : ['t-tree__node', `level-${node.level}`, { 'has-children': node.hasChildren, 'is-expanded': isExpanded(node.key) }]"
+      :style="bare ? undefined : { '--t-tree-node-indent': `${node.level * 1.25}rem` }"
       role="treeitem"
       :tabindex="node.key === tabKey ? 0 : -1"
       :aria-expanded="node.hasChildren ? isExpanded(node.key) : undefined"
@@ -289,7 +290,7 @@ function onToggleClick(event: MouseEvent, node: TTreeNode<T>) {
       @focusin="activeKey = node.key"
       @keydown="onKeydown($event, node, index)"
     >
-      <template v-if="!rowAttrs">
+      <template v-if="!bare">
         <span class="t-tree__indent" />
 
         <button
@@ -330,8 +331,8 @@ function onToggleClick(event: MouseEvent, node: TTreeNode<T>) {
       </template>
 
       <component
-        :is="rowAttrs ? SlotOnly : 'span'"
-        :class="rowAttrs ? undefined : 't-tree__content'"
+        :is="bare ? SlotOnly : 'span'"
+        :class="bare ? undefined : 't-tree__content'"
       >
         <slot
           name="node"
