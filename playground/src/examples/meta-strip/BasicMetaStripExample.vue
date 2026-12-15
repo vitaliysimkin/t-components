@@ -11,5 +11,6 @@ import { TMetaStrip } from '@vitaliysimkin/t-components'
       { kind: 'link', label: 'Parent ticket', to: '/' },
       { kind: 'time', value: '2026-11-30T10:00:00Z' }
     ]"
+    :format-time="(v) => new Date(v).toLocaleDateString()"
   />
 </template>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { render } from '@testing-library/vue'
+import { render, fireEvent } from '@testing-library/vue'
 import { h } from 'vue'
 import TEmpty from '../components/TEmpty.vue'
 // Register the optional system-uicons set so the custom-icon test below can
@@ -65,5 +65,28 @@ describe('TEmpty', () => {
     expect(container.querySelector('.custom-icon')).not.toBeNull()
     // The default <Icon> component should NOT be rendered when slot is filled
     expect(container.querySelector('[data-icon]')).toBeNull()
+  })
+
+  it('shows the title and the icon of the tone; danger is an alert', () => {
+    const { container, getByRole, getByText } = render(TEmpty, { props: { title: 'Failed', tone: 'danger' } })
+    expect(getByRole('alert').classList).toContain('t-empty--danger')
+    expect(getByText('Failed').classList).toContain('t-empty__title')
+    expect(container.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('ticon:error')
+  })
+
+  it('emits retry', async () => {
+    const { getByRole, emitted, rerender } = render(TEmpty, { props: { retry: true } })
+    await fireEvent.click(getByRole('button', { name: 'Retry' }))
+    expect(emitted('retry')).toHaveLength(1)
+    await rerender({ retryLabel: 'Повторити' })
+    expect(getByRole('button', { name: 'Повторити' })).not.toBeNull()
+  })
+
+  it('inline has no icon by itself; compact keeps it', async () => {
+    const { container, rerender } = render(TEmpty, { props: { description: 'None', inline: true } })
+    expect(container.querySelector('.t-empty--inline')).not.toBeNull()
+    expect(container.querySelector('.t-empty__icon')).toBeNull()
+    await rerender({ inline: false, compact: true })
+    expect(container.querySelector('.t-empty--compact .t-empty__icon')).not.toBeNull()
   })
 })

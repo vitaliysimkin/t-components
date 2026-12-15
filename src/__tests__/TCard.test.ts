@@ -89,4 +89,23 @@ describe('TCard', () => {
     expect(header).not.toBeNull()
     expect(header?.querySelector('strong')).not.toBeNull()
   })
+
+  it('is an outline card with the default padding; variant and padding change the classes', async () => {
+    const { container, rerender } = render(TCard)
+    const card = container.querySelector('.t-card')!
+    expect([...card.classList]).toEqual(['t-card', 't-card--outline', 't-card--pad-default'])
+    await rerender({ variant: 'island', padding: 'none' })
+    expect([...card.classList]).toEqual(['t-card', 't-card--island', 't-card--pad-none'])
+  })
+
+  it('draws the title and actions slots in the header row', () => {
+    const { container } = render(TCard, { slots: { title: 'Title', actions: '<i>act</i>' } })
+    expect(container.querySelector('.t-card__header .t-card__title')?.textContent?.trim()).toBe('Title')
+    expect(container.querySelector('.t-card__header .t-card__actions i')).not.toBeNull()
+  })
+
+  it('the header prop is the title next to the actions', () => {
+    const { container } = render(TCard, { props: { header: 'Head' }, slots: { actions: 'act' } })
+    expect(container.querySelector('.t-card__title')?.textContent?.trim()).toBe('Head')
+  })
 })

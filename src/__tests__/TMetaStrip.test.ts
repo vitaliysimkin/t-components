@@ -25,4 +25,11 @@ describe('TMetaStrip', () => {
     expect(container.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-30T10:00:00Z')
     expect(container.querySelectorAll('.t-meta-strip__sep')).toHaveLength(4)
   })
+
+  it('formats the time with formatTime', () => {
+    const { container } = render(TMetaStrip, {
+      props: { items: [{ kind: 'time', value: '2026-11-30T10:00:00Z' }], formatTime: (v: string) => `at ${v.slice(0, 10)}` }
+    })
+    expect(container.querySelector('time')?.textContent).toBe('at 2026-11-30')
+  })
 })

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { TButton, useNotifications } from '@vitaliysimkin/t-components'
 
-const { info, success, warning, error } = useNotifications()
+const { info, success, warning, danger } = useNotifications()
 </script>
 
 <template>
@@ -22,9 +22,9 @@ const { info, success, warning, error } = useNotifications()
       @click="warning('Double-check this')"
     />
     <TButton
-      label="Error"
+      label="Danger"
       variant="danger"
-      @click="error('Something broke')"
+      @click="danger('Something broke')"
     />
   </div>
 </template>
