@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import Icon from './TIcon.vue'
-import { copyText } from './clipboard'
+import { useCopied } from './useCopied'
 
 export interface TCopyChipProps {
   value: string
@@ -10,7 +9,7 @@ export interface TCopyChipProps {
   copiedLabel?: string
 }
 
-const props = withDefaults(defineProps<TCopyChipProps>(), {
+withDefaults(defineProps<TCopyChipProps>(), {
   title: 'Copy',
   copiedLabel: 'Copied',
 })
@@ -20,16 +19,7 @@ const emit = defineEmits<{
   'copy-error': [value: string]
 }>()
 
-// A new key replays the bubble animation; animationend removes the node.
-const bubble = ref(0)
-
-async function copy() {
-  if (await copyText(props.value)) {
-    bubble.value++
-    emit('copy', props.value)
-  }
-  else emit('copy-error', props.value)
-}
+const { copied, times, copy } = useCopied(emit)
 </script>
 
 <template>
@@ -38,13 +28,15 @@ async function copy() {
     class="t-copy-chip"
     :class="{ 'is-label': label }"
     :title="title"
-    @click="copy"
+    @click="copy($event, () => value, copiedLabel)"
   >
-    {{ label ?? value }}<span class="t-copy-chip__icon"><Icon icon="ticon:copy" /></span><span
-      v-if="bubble"
-      :key="bubble"
+    {{ label ?? value }}<span
+      class="t-copy-chip__icon"
+      :class="{ 'is-copied': copied }"
+    ><Icon :icon="copied ? 'ticon:check' : 'ticon:copy'" /></span><span
+      v-if="copied"
+      :key="times"
       class="t-copy-chip__bubble"
-      @animationend="bubble = 0"
     >{{ copiedLabel }}</span>
   </button>
 </template>
@@ -79,6 +71,10 @@ async function copy() {
 
 .t-copy-chip:hover .t-copy-chip__icon {
   color: var(--t-color-accent);
+}
+
+.t-copy-chip__icon.is-copied.is-copied {
+  color: var(--t-color-success);
 }
 
 /* "Copied" bubble floating up. Fades in place at reduced, absent at off. */

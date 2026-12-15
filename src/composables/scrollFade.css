@@ -1,0 +1,15 @@
+/* The scroll fade (useScrollFade.ts): the sizes of the fade at the two edges, 0 at an edge with nothing beyond it. */
+@property --t-fade-start { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --t-fade-end { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+.t-scroll-fade,
+.t-scroll-fade-x {
+  --t-fade-dir: to bottom;
+  -webkit-mask-image: linear-gradient(var(--t-fade-dir), transparent 0, black var(--t-fade-start), black calc(100% - var(--t-fade-end)), transparent 100%);
+  mask-image: linear-gradient(var(--t-fade-dir), transparent 0, black var(--t-fade-start), black calc(100% - var(--t-fade-end)), transparent 100%);
+  transition: --t-fade-start var(--t-duration), --t-fade-end var(--t-duration);
+}
+
+.t-scroll-fade-x {
+  --t-fade-dir: to right;
+}

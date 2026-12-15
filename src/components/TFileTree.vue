@@ -1,9 +1,10 @@
 <script setup lang="ts" generic="T = unknown">
 import { computed, ref, watch } from 'vue'
-import Button from './TButton.vue'
 import Dropdown from './TDropdown.vue'
 import Icon from './TIcon.vue'
-import { buildPathTree, countFiles, findPath, flyoutSections, splitMiddle, type TPathNode } from './path-tree'
+import ToggleButton from './TToggleButton.vue'
+import Tree from './TTree.vue'
+import { buildPathTree, countFiles, findPath, flyoutSections, folderKeys, splitMiddle, type TPathNode } from './path-tree'
 
 export interface TFileTreeProps<T = unknown> {
   /** `/`-separated file paths */
@@ -78,12 +79,12 @@ const selFile = computed(() => selPath.value?.[selPath.value.length - 1] ?? null
 
 interface Row { node: TPathNode<T>; level: number; guides: number[]; mid: [string, string] | null }
 
-// Visible rows; `guides` — levels with a line next to the row (folders on the path to the selected file)
+// Rows by key; `guides` — levels with a line next to the row (folders on the path to the selected file)
 const rows = computed(() => {
-  const out: Row[] = []
+  const out = new Map<string | number, Row>()
   const walk = (list: TPathNode<T>[], level: number, guides: number[]) => {
     for (const node of list) {
-      out.push({ node, level, guides, mid: splitMiddle(node.label) })
+      out.set(node.key, { node, level, guides, mid: splitMiddle(node.label) })
       if (node.children && !closed.value.has(node.key)) walk(node.children, level + 1, onPath.value.has(node.key) ? [...guides, level] : guides)
     }
   }
@@ -100,6 +101,35 @@ function toggle(key: string) {
   const next = new Set(closed.value)
   if (!next.delete(key)) next.add(key)
   setClosed([...next])
+}
+
+const folders = computed(() => folderKeys(nodes.value))
+const expanded = computed(() => folders.value.filter((key) => !closed.value.has(key)))
+
+function setExpanded(keys: (string | number)[]) {
+  const open = new Set(keys)
+  setClosed([...new Set([...closed.value, ...folders.value])].filter((key) => !open.has(key)))
+}
+
+// TTree keeps the order, the keys and the ARIA of the rows; their look is here.
+const treeNodes = computed(() => nodes.value as unknown as Record<string, unknown>[])
+function rowAttrs(key: string | number) {
+  const { node, level } = rows.value.get(key)!
+  const dir = !!node.children
+  return {
+    type: 'button',
+    class: ['t-file-tree__row', dir ? undefined : node.class, { 'is-dir': dir, 'is-path': onPath.value.has(node.key), 'is-selected': node.key === props.modelValue }],
+    style: { paddingLeft: indent(level) },
+    title: dir ? `${node.label} · ${props.filesText.replace('{count}', String(countFiles(node)))}` : node.title ?? node.key,
+    'aria-expanded': dir ? !closed.value.has(node.key) : undefined,
+    'aria-selected': dir ? undefined : node.key === props.modelValue,
+  }
+}
+
+function onRowClick(key: string | number) {
+  const { node } = rows.value.get(key)!
+  if (node.children) toggle(node.key)
+  else pick(node)
 }
 
 function pick(node: TPathNode<T>) {
@@ -121,15 +151,14 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
     :aria-label="label"
   >
     <div class="t-file-tree__head">
-      <Button
+      <ToggleButton
         v-if="!hideRailToggle"
-        mode="ghost"
+        :model-value="collapsed"
+        :on="{ icon: 'ticon:side-panel', label: showTreeLabel }"
+        :off="{ icon: 'ticon:side-panel', label: collapseLabel }"
+        icon-only
         size="mini"
-        icon="ticon:side-panel"
-        :title="collapsed ? showTreeLabel : collapseLabel"
-        :aria-label="collapsed ? showTreeLabel : collapseLabel"
-        :aria-pressed="collapsed"
-        @click="emit('update:collapsed', !collapsed)"
+        @update:model-value="emit('update:collapsed', $event)"
       />
       <template v-if="!collapsed">
         <span class="t-file-tree__title"><slot name="title">{{ label }}</slot></span>
@@ -141,55 +170,54 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
       v-if="!collapsed"
       name="before"
     />
-    <div
+    <Tree
       v-if="!collapsed"
-      role="tree"
+      class="t-file-tree__tree"
+      :data="treeNodes"
+      node-key="key"
+      :expanded-keys="expanded"
+      :row-attrs="rowAttrs"
+      @update:expanded-keys="setExpanded"
+      @node-click="(_, n) => onRowClick(n.key)"
     >
-      <button
-        v-for="r in rows"
-        :key="r.node.key"
-        type="button"
-        role="treeitem"
-        class="t-file-tree__row"
-        :class="[r.node.children ? undefined : r.node.class, { 'is-dir': r.node.children, 'is-path': onPath.has(r.node.key), 'is-selected': r.node.key === modelValue }]"
-        :style="{ paddingLeft: indent(r.level) }"
-        :title="r.node.children ? `${r.node.label} · ${filesText.replace('{count}', String(countFiles(r.node)))}` : r.node.title ?? r.node.key"
-        :aria-expanded="r.node.children ? !closed.has(r.node.key) : undefined"
-        :aria-selected="r.node.children ? undefined : r.node.key === modelValue"
-        @click="r.node.children ? toggle(r.node.key) : pick(r.node)"
-      >
-        <i
-          v-for="g in r.guides"
-          :key="g"
-          class="t-file-tree__guide"
-          :style="{ left: `calc(${indent(g)} + var(--t-space-2) - 1px)` }"
-        />
-        <Icon
-          v-if="r.node.children"
-          class="t-file-tree__icon"
-          icon="ticon:folder"
-        />
-        <span
-          v-if="r.mid"
-          class="t-file-tree__name is-mid"
-        ><span>{{ r.mid[0] }}</span>{{ r.mid[1] }}</span>
-        <span
-          v-else
-          class="t-file-tree__name"
-        >{{ r.node.label }}</span>
-        <span
-          v-if="closed.has(r.node.key) && onPath.has(r.node.key) && selFile"
-          class="t-file-tree__hint"
-        >› {{ selFile.label }}</span>
-        <span
-          v-if="!r.node.children && slots.meta"
-          class="t-file-tree__meta"
-        ><slot
-          name="meta"
-          :node="r.node"
-        /></span>
-      </button>
-    </div>
+      <template #node="{ node: { key } }">
+        <template
+          v-for="r in [rows.get(key)!]"
+          :key="r.node.key"
+        >
+          <i
+            v-for="g in r.guides"
+            :key="g"
+            class="t-file-tree__guide"
+            :style="{ left: `calc(${indent(g)} + var(--t-space-2) - 1px)` }"
+          />
+          <Icon
+            v-if="r.node.children"
+            class="t-file-tree__icon"
+            icon="ticon:folder"
+          />
+          <span
+            v-if="r.mid"
+            class="t-file-tree__name is-mid"
+          ><span>{{ r.mid[0] }}</span>{{ r.mid[1] }}</span>
+          <span
+            v-else
+            class="t-file-tree__name"
+          >{{ r.node.label }}</span>
+          <span
+            v-if="closed.has(r.node.key) && onPath.has(r.node.key) && selFile"
+            class="t-file-tree__hint"
+          >› {{ selFile.label }}</span>
+          <span
+            v-if="!r.node.children && slots.meta"
+            class="t-file-tree__meta"
+          ><slot
+            name="meta"
+            :node="r.node"
+          /></span>
+        </template>
+      </template>
+    </Tree>
 
     <div
       v-else
@@ -288,7 +316,14 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
   justify-content: center;
 }
 
-.t-file-tree__row {
+/* TTree sets its own text; the rows take the one around the tree, as before. */
+.t-file-tree__tree.t-file-tree__tree {
+  display: block;
+  color: inherit;
+  font: inherit;
+}
+
+:deep(.t-file-tree__row) {
   position: relative;
   display: flex;
   align-items: center;
@@ -304,17 +339,17 @@ const railPath = computed(() => (selPath.value ?? []).slice(0, -1).map((n) => n.
   cursor: pointer;
 }
 
-.t-file-tree__row:hover {
+:deep(.t-file-tree__row:hover) {
   background: var(--t-color-hover);
 }
 
-.t-file-tree__row.is-selected {
+:deep(.t-file-tree__row.is-selected) {
   color: var(--t-color-accent);
   font-weight: var(--t-font-weight-semibold);
   background: var(--t-color-accent-plain-bg);
 }
 
-.t-file-tree__row.is-path .t-file-tree__name {
+:deep(.t-file-tree__row.is-path) .t-file-tree__name {
   color: var(--t-color-accent);
   font-weight: var(--t-font-weight-medium);
 }

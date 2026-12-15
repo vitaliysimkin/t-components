@@ -28,4 +28,13 @@ describe('TCopyChip', () => {
     await flushPromises()
     expect(emitted()['copy-error']).toEqual([['npm ci']])
   })
+
+  it('shows the check mark and copiedLabel after a copy', async () => {
+    mockClipboard(() => Promise.resolve())
+    const { getByRole, getByText } = render(TCopyChip, { props: { value: 'npm ci', copiedLabel: 'Done' } })
+    await fireEvent.click(getByRole('button'))
+    await flushPromises()
+    expect(getByText('Done')).toBeTruthy()
+    expect(getByRole('button').querySelector('[data-icon="ticon:check"]')).toBeTruthy()
+  })
 })
