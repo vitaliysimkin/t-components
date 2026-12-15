@@ -38,4 +38,9 @@ describe('TSaveBar', () => {
     expect(text()).toBe('Змінено')
     expect(buttons().map(b => b.textContent?.trim())).toEqual(['Скасувати', 'Зберегти'])
   })
+
+  it('saveDisabled turns off only save', () => {
+    const { buttons } = setup({ dirty: true, error: 'Fix the errors', saveDisabled: true })
+    expect(buttons().map(b => b.disabled)).toEqual([false, true])
+  })
 })

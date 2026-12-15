@@ -38,7 +38,7 @@
 - `TStat` — число з підписом (`size`, слот `trend`); `TMeter` — смужка з `value`, `max`, `tone` або кількома `parts`.
 - `TSteps` — кроки: стани `pending`, `active`, `done`, `failed`, `skipped`, `variant` (`pills`, `list`, `dots`), `stateLabels`.
 - `TSectionTitle` — заголовок розділу: `level` (`block`, `part`, `label`), `tag`, слот `actions`.
-- `TSaveBar` — смуга збереження: `dirty`, `busy`, `error`, `count`, `saveLabel`, `discardLabel`, `statusText`, події `save` і `discard`.
+- `TSaveBar` — смуга збереження: `dirty`, `busy`, `saveDisabled`, `error`, `count`, `saveLabel`, `discardLabel`, `statusText`, події `save` і `discard`.
 - `TAvatar` — `size` числом, `mini`, `xlarge`; `color`, `tone="unknown"`, `icon`, `lazy`, слот замість ініціалів.
 - `TTag` — `tone`, `outline="dashed"`, `dot`, `pulse`, `overlay`, `size="mini"`, `removeLabel`.
 - `TEmpty` — `title`, `tone`, `retry` (подія `retry`), `retryLabel`, `inline`, `compact`.
