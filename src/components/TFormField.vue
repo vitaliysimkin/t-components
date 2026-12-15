@@ -5,6 +5,8 @@ import type { TElementSize } from './types'
 export interface TFormFieldContext {
   /** Generated id for the control; parent expects to bind it via `id` attr or `for`. */
   id: string
+  /** Id of the label, for `aria-labelledby` of a group; none with an own `label` slot. */
+  labelId?: string
   /** Id of the description element — wire into `aria-describedby` in child. */
   descriptionId: string | undefined
   /** Id of the error message element — wire into `aria-describedby` in child when error. */
@@ -56,6 +58,7 @@ const describedById = computed(() => {
 
 const context = computed<TFormFieldContext>(() => ({
   id: fieldId.value,
+  labelId: props.label && !slots.label ? `${fieldId.value}-label` : undefined,
   descriptionId: showHint.value ? hintId.value : undefined,
   errorId: hasError.value && errorText.value ? errorId.value : undefined,
   error: props.error,
@@ -79,7 +82,7 @@ provide(TFormFieldContextKey, new Proxy({} as TFormFieldContext, {
   },
 }))
 
-defineSlots<{
+const slots = defineSlots<{
   default: (props: {
     id: string
     ariaDescribedby: string | undefined
@@ -110,6 +113,7 @@ defineSlots<{
     >
       <label
         v-if="props.label"
+        :id="`${fieldId}-label`"
         class="t-form-field__label"
         :for="fieldId"
       >

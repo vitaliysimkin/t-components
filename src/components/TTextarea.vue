@@ -91,7 +91,6 @@ const errorMessage = computed(() => (typeof props.error === 'string' ? props.err
   padding: var(--t-space-1) var(--t-space-3);
   min-height: var(--t-textarea-height);
   border-radius: var(--t-textarea-radius);
-  border: 1px solid var(--t-color-border);
   font-size: var(--t-textarea-font-size);
   cursor: text;
   transition: all 0.15s ease;
@@ -105,51 +104,18 @@ const errorMessage = computed(() => (typeof props.error === 'string' ? props.err
   width: 100%;
 }
 
-.t-textarea:focus-visible {
-  outline: none;
-  border-color: var(--t-color-accent);
-}
-
-/* Focus ring is a pseudo-element: it settles in by transform + opacity only. */
 .t-textarea-field {
   position: relative;
 }
 
-.t-textarea-field::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--t-textarea-radius);
-  box-shadow: 0 0 0 3px var(--t-color-focus-ring);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.t-textarea-field:has(.t-textarea:focus-visible)::after {
-  opacity: 1;
-  animation: t-ring-settle var(--t-duration-slow) var(--t-ease);
-}
-
+/* The border, hover, focus, error and disabled looks are in styles/base.css. */
 .t-textarea:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
 }
 
 .t-textarea[readonly] {
   cursor: default;
-}
-
-.t-textarea[data-error] {
-  border-color: var(--t-color-danger);
-}
-
-.t-textarea[data-error]:focus-visible {
-  border-color: var(--t-color-danger);
-}
-
-.t-textarea-field:has(.t-textarea[data-error]:focus-visible)::after {
-  box-shadow: 0 0 0 3px var(--t-color-danger-plain-bg);
 }
 
 .t-textarea::placeholder {

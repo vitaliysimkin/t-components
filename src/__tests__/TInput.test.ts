@@ -78,6 +78,20 @@ describe('TInput', () => {
     expect(event.defaultPrevented).toBe(false)
   })
 
+  it('a press on a button in the suffix reaches it and leaves the focus alone', async () => {
+    let clicks = 0
+    const { container } = render(TInput, {
+      props: { modelValue: 'a' },
+      slots: { suffix: () => h('button', { type: 'button', onClick: () => clicks++ }, 'Next') },
+    })
+    expect(container.querySelector('.t-input-icon--clear')).toBeNull()
+    const button = container.querySelector('button')!
+    await fireEvent.mouseDown(button)
+    await fireEvent.click(button)
+    expect(clicks).toBe(1)
+    expect(document.activeElement).not.toBe(container.querySelector('input'))
+  })
+
   it('slots: buttons and text inside the frame, the suffix after the clear cross', () => {
     const { container } = render(TInput, {
       props: { modelValue: 'a', clearable: true },

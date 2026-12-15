@@ -212,6 +212,7 @@ function onOpenChange(key: string, isOpen: boolean) {
         const marked = pop?.querySelector<HTMLElement>('[data-autofocus]')
         const first = marked && !marked.matches(FOCUSABLE) ? marked.querySelector<HTMLElement>(FOCUSABLE) : marked
         ;(first ?? pop?.querySelector<HTMLElement>(FOCUSABLE))?.focus()
+        repeatMoved.value = false
       }),
     )
     return
@@ -321,6 +322,20 @@ function repeatOf(r: TScheduleRule): RepeatOption {
     case 'cron':
       return 'cron'
   }
+}
+
+/** The options are in the popover of the days for a weekly rule, else of the repeat: follow them with the focus. */
+const repeatMoved = ref(false)
+function chooseRepeat(i: number, opt: RepeatOption) {
+  const place = () => (rule(i) && repeatOf(rule(i)!) === 'weekly' ? `days:${i}` : `repeat:${i}`)
+  const before = place()
+  setRepeat(i, opt)
+  void nextTick(() => {
+    if (place() === before) return
+    close()
+    repeatMoved.value = true
+    openLater(place())
+  })
 }
 
 function setRepeat(i: number, opt: RepeatOption) {
@@ -849,7 +864,7 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                           :aria-label="msg.part.repeat"
                           :options="repeatOptions"
                           :model-value="repeatOf(rule(seg.rule)!)"
-                          @update:model-value="setRepeat(seg.rule!, $event)"
+                          @update:model-value="chooseRepeat(seg.rule!, $event)"
                         />
                         <label
                           v-if="['everyNWeeks', 'everyNHours', 'everyNMinutes'].includes(repeatOf(rule(seg.rule)!))"
@@ -904,10 +919,11 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                         <TRadioGroup
                           v-if="isWeekly(rule(seg.rule))"
                           class="t-sched__repeat"
+                          :data-autofocus="repeatMoved ? '' : undefined"
                           :aria-label="msg.part.repeat"
                           :options="repeatOptions"
                           :model-value="repeatOf(rule(seg.rule)!)"
-                          @update:model-value="setRepeat(seg.rule!, $event)"
+                          @update:model-value="chooseRepeat(seg.rule!, $event)"
                         />
                         <TButton
                           v-if="(value?.rules.length ?? 0) > 1 && rule(seg.rule)!.repeat === 'week'"
