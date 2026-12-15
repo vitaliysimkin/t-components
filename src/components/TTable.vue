@@ -388,7 +388,7 @@ function measureActions() {
   if (!boxes.length || isCards.value) return
   const cs = getComputedStyle(boxes[0]!.parentElement!)
   const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
-  actionsWidth.value = Math.ceil(Math.max(...boxes.map((b) => b.offsetWidth)) + pad)
+  actionsWidth.value = Math.ceil(Math.max(...boxes.map((b) => b.getBoundingClientRect().width)) + pad)
 }
 const actionsStyle = computed(() => ({ width: fixedLayout.value && actionsWidth.value ? `${actionsWidth.value}px` : '1px' }))
 
@@ -942,7 +942,7 @@ function onResizeFit(column: TTableColumn<T>) {
   min-width: 100%;
 }
 
-.t-table.is-fixed-layout .t-table__td {
+.t-table.is-fixed-layout .t-table__td:not(.t-table__td--actions) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
