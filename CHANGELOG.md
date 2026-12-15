@@ -30,6 +30,21 @@
 - `TInput` — слоти `prefix` і `suffix` (текст і кнопки всередині рамки), проп `iconTone` (колір іконок).
 - `TTextarea` — проп `frameless` (без рамки й тла).
 - `TSwitch` — проп `block` (на всю ширину, підпис і перемикач по краях).
+- `TDot` — крапка стану: `tone`, `pulse`, `size`, `label`.
+- `TAvatarGroup` — стопка аватарів: `items`, `max` (решта — «+N»), `size`.
+- `TSkeleton` — заглушка на час завантаження: `shape` (`blocks`, `grid`, `list`, `table`, `form`), `count`, `label`.
+- `TBanner` — смуга попередження: `tone`, `dismissible`, `dismissLabel`, слоти `default` і `action`, подія `dismiss`.
+- `TDescriptionList` — список «назва: значення»: `items`, `layout` (`columns`, `ends`), `striped`, `size`, слоти `label`, `value`, `default`.
+- `TStat` — число з підписом (`size`, слот `trend`); `TMeter` — смужка з `value`, `max`, `tone` або кількома `parts`.
+- `TSteps` — кроки: стани `pending`, `active`, `done`, `failed`, `skipped`, `variant` (`pills`, `list`, `dots`), `stateLabels`.
+- `TSectionTitle` — заголовок розділу: `level` (`block`, `part`, `label`), `tag`, слот `actions`.
+- `TSaveBar` — смуга збереження: `dirty`, `busy`, `error`, `count`, `saveLabel`, `discardLabel`, `statusText`, події `save` і `discard`.
+- `TAvatar` — `size` числом, `mini`, `xlarge`; `color`, `tone="unknown"`, `icon`, `lazy`, слот замість ініціалів.
+- `TTag` — `tone`, `outline="dashed"`, `dot`, `pulse`, `overlay`, `size="mini"`, `removeLabel`.
+- `TEmpty` — `title`, `tone`, `retry` (подія `retry`), `retryLabel`, `inline`, `compact`.
+- `TCard` — `variant` (`outline`, `island`, `plain`), `padding` (`none`, `small`, `default`), слоти `title` і `actions`; тінь `island` задає `--t-island-shadow`.
+- `TMetaStrip` — `formatTime`.
+- `TNotifications` — `dismissLabel`; `useNotifications().danger()` і вид `danger` (`error` — його синонім).
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
