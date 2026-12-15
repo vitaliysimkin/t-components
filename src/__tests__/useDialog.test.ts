@@ -88,6 +88,12 @@ describe('useDialog', () => {
       expect(props.cancelText).toBe('No')
     })
 
+    it('passes subject, details and requireText', () => {
+      const opts = { subject: 'ui-1', details: 'All data', requireText: { value: 'ui-1' }, requireLabel: 'L', requireHint: 'H' }
+      useDialog().confirm(opts)
+      expect(modalManager.modals.value[0].componentProps).toMatchObject(opts)
+    })
+
     it('defaults to neutral variant and standard labels', () => {
       const { confirm } = useDialog()
       confirm()

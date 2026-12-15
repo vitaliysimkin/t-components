@@ -11,11 +11,11 @@ export interface TDialogBodyProps {
   submitText?: string
   /** Text of the cancel button; without it there is no cancel button */
   cancelText?: string
-  /** The action is running: the main button is off, `submit` is not emitted */
+  /** The action is running: both buttons are off, `submit` is not emitted */
   busy?: boolean
   /** The main button is off (the form is not filled in yet) */
   submitDisabled?: boolean
-  /** Error text under the content, above the buttons */
+  /** Error text at the bottom, on the left of the buttons */
   error?: string
   /** The main button is red (removal) */
   danger?: boolean
@@ -67,18 +67,16 @@ const onSubmit = (e: Event) => {
       class="t-dialog-body__content"
     >
       <slot />
-      <p
+    </div>
+    <footer
+      v-if="$slots.footer || $slots.start || $slots.more || submitText || cancelText || error"
+      class="t-dialog-body__footer"
+    >
+      <span
         v-if="error"
         class="t-dialog-body__error"
         role="alert"
-      >
-        {{ error }}
-      </p>
-    </div>
-    <footer
-      v-if="$slots.footer || $slots.start || $slots.more || submitText || cancelText"
-      class="t-dialog-body__footer"
-    >
+      >{{ error }}</span>
       <slot name="footer">
         <div
           v-if="$slots.start"
@@ -90,6 +88,7 @@ const onSubmit = (e: Event) => {
           v-if="cancelText"
           type="button"
           :mode="compact ? 'plain' : 'filled'"
+          :disabled="busy"
           @click="emit('cancel')"
         >
           {{ cancelText }}
@@ -117,6 +116,7 @@ const onSubmit = (e: Event) => {
   margin: 0;
   /* The window fits its content (90vw at most, with its border), so the least width sets the width. */
   min-width: min(var(--t-dialog-width), calc(90vw - 2px));
+  min-height: 100%;
 }
 
 .t-dialog-body--small { --t-dialog-width: 460px; }
@@ -125,6 +125,7 @@ const onSubmit = (e: Event) => {
 .t-dialog-body--compact { --t-dialog-width: 280px; }
 
 .t-dialog-body__content {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--t-space-3);
@@ -133,16 +134,19 @@ const onSubmit = (e: Event) => {
 }
 
 .t-dialog-body__error {
-  margin: 0;
-  padding: var(--t-space-2) var(--t-space-3);
-  border-radius: var(--t-radius-default);
-  background: var(--t-color-danger-plain-bg);
+  flex: 1 1 10rem;
+  min-width: 0;
   color: var(--t-color-danger);
-  font-size: var(--t-font-size-default);
+  font-size: var(--t-font-size-small);
   overflow-wrap: anywhere;
 }
 
+/* Stays at the bottom while the content scrolls under it. */
 .t-dialog-body__footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--t-color-surface);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
