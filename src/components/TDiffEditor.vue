@@ -11,7 +11,7 @@
 import { ref, onMounted, onUnmounted, watch, computed, type CSSProperties } from 'vue'
 import type { Extension } from '@codemirror/state'
 import type { MergeView as MergeViewT } from '@codemirror/merge'
-import { useTheme } from '../composables/useTheme'
+import { useEditorTheme } from './editor-theme'
 import { loadLanguage, type CodeLanguage } from './code-language'
 
 export interface TDiffEditorProps {
@@ -57,22 +57,7 @@ const containerStyle = computed<CSSProperties>(() => ({
 
 // --- theme tracking ---
 
-const { currentTheme } = useTheme()
-const systemDark = ref(
-  typeof window !== 'undefined'
-    ? window.matchMedia('(prefers-color-scheme: dark)').matches
-    : false
-)
-const media =
-  typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null
-
-const onSystemThemeChange = (e: MediaQueryListEvent) => {
-  systemDark.value = e.matches
-}
-
-const isDark = computed(() =>
-  currentTheme.value === 'dark' || (currentTheme.value === 'auto' && systemDark.value)
-)
+const { isDark, loadThemeExtension } = useEditorTheme()
 
 // --- lazy-loaded module references ---
 
@@ -121,12 +106,6 @@ async function loadCore(): Promise<void> {
   MergeViewClass = mergeMod.MergeView
   showPanel = viewMod.showPanel
   basicSetup = coreMod.basicSetup
-}
-
-async function loadThemeExtension(): Promise<Extension> {
-  if (!isDark.value) return []
-  const mod = await import('@codemirror/theme-one-dark')
-  return mod.oneDark
 }
 
 function makeReadonlyExt(readonly: boolean): Extension {
@@ -274,13 +253,11 @@ function applyDocValue(view: 'a' | 'b', newValue: string) {
 // --- lifecycle ---
 
 onMounted(async () => {
-  media?.addEventListener('change', onSystemThemeChange)
   await ensureInitialized()
 })
 
 onUnmounted(() => {
   destroyed = true
-  media?.removeEventListener('change', onSystemThemeChange)
   mergeView?.destroy()
   mergeView = null
 })

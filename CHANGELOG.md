@@ -26,6 +26,10 @@
 - `TToggleButton`: одна кнопка на два стани; показує іконку й слово поточного стану, підказка каже, що зробить клік.
 - `TLink`: акцентне посилання (`to` або `href`, `external`, `icon`).
 - `TButtonGroup`: `tone` в опції (колір, коли її вибрано); стрілки, Home і End переходять між опціями, в одиночному виборі разом зі значенням.
+- `TRadioGroup` — вибір одного або (`multiple`) кількох значень: `options` (`TRadioOption`: `value`, `label`, `description`, `mark`, `disabled`), `variant` (`list`, `tile`), `ariaLabel`, `disabled`, слот `option`. Стрілки переводять фокус, Space і Enter вибирають; клік по вибраному надсилає те саме значення ще раз.
+- `TInput` — слоти `prefix` і `suffix` (текст і кнопки всередині рамки), проп `iconTone` (колір іконок).
+- `TTextarea` — проп `frameless` (без рамки й тла).
+- `TSwitch` — проп `block` (на всю ширину, підпис і перемикач по краях).
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
@@ -36,6 +40,10 @@
 - `TConfirmDialog`, `TPromptDialog`, `TInputModalBox` побудовані на `TDialogBody`: головна кнопка акцентна (також для `success`), червона лише для `danger`. Поля `TInputModalBox` — на `TFormField`.
 - `TTabs variant="segmented"` і `TButtonGroup mode="segmented"` мають один вигляд: висота й заокруглення за розміром, вибраний сегмент з акцентним текстом і легким акцентним тлом.
 - `TLogView`: перемикачі пошуку на `TToggleButton`.
+- `TInput`, `TTextarea`: текст помилки того самого розміру, що в `TFormField`.
+- `TCodeEditor`: підпис малює `TFormField`.
+- `TScheduleSentence`: вибір повтору на `TRadioGroup`; кружечки — одна зупинка Tab.
+- `TScheduleSentence`: календарі беруть дні, місяці й назви стрілок із `locale` і `messages` (`monthNames`, `previous`, `next`).
 
 ### Fixed
 - `TDropdown` — Escape закриває лише останню відкриту панель і не доходить до діалогу під нею; фокус із панелі повертається на кнопку.

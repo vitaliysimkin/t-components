@@ -3,15 +3,17 @@
     class="code-editor"
     :class="{ 'code-editor--fill': height === 'fill' }"
   >
-    <label
-      v-if="label"
-      class="field-label"
-    >{{ label }}</label>
-    <div
-      ref="editorRef"
-      class="codemirror-container"
-      :style="editorStyle"
-    />
+    <TFormField
+      v-slot="{ id }"
+      :label="label"
+    >
+      <div
+        :id="id"
+        ref="editorRef"
+        class="codemirror-container"
+        :style="editorStyle"
+      />
+    </TFormField>
   </div>
 </template>
 
@@ -20,7 +22,8 @@ import { ref, shallowRef, onMounted, onUnmounted, watch, computed, type CSSPrope
 import type { Extension } from '@codemirror/state'
 import type { EditorView as EditorViewT, ViewUpdate } from '@codemirror/view'
 import type { EditorState as EditorStateT, Compartment as CompartmentT } from '@codemirror/state'
-import { useTheme } from '../composables/useTheme'
+import { useEditorTheme } from './editor-theme'
+import TFormField from './TFormField.vue'
 import { loadLanguage, type CodeLanguage as Language } from './code-language'
 
 type ExtensionLike = Extension
@@ -51,21 +54,7 @@ const editorStyle = computed<CSSProperties>(() => ({
   '--max-height': props.maxHeight
 }))
 
-const { currentTheme } = useTheme()
-const systemDark = ref(
-  typeof window !== 'undefined'
-    ? window.matchMedia('(prefers-color-scheme: dark)').matches
-    : false
-)
-const media =
-  typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null
-const onSystemThemeChange = (e: MediaQueryListEvent) => {
-  systemDark.value = e.matches
-}
-
-const isDark = computed(() =>
-  currentTheme.value === 'dark' || (currentTheme.value === 'auto' && systemDark.value)
-)
+const { isDark, loadThemeExtension } = useEditorTheme()
 
 let destroyed = false
 
@@ -97,12 +86,6 @@ async function loadCore(): Promise<void> {
   EditorState = ES
   Compartment = C
   basicSetup = core.basicSetup
-}
-
-async function loadThemeExtension(): Promise<ExtensionLike> {
-  if (!isDark.value) return []
-  const mod = await import('@codemirror/theme-one-dark')
-  return mod.oneDark
 }
 
 async function loadLanguageExtension(lang: Language | undefined): Promise<ExtensionLike> {
@@ -221,13 +204,11 @@ async function scrollToEnd() {
 defineExpose({ view, scrollToEnd })
 
 onMounted(async () => {
-  media?.addEventListener('change', onSystemThemeChange)
   await ensureInitialized()
 })
 
 onUnmounted(() => {
   destroyed = true
-  media?.removeEventListener('change', onSystemThemeChange)
   editorView?.destroy()
   editorView = null
   view.value = null
@@ -256,7 +237,8 @@ watch(() => props.readonly, () => { applyReadonly() })
   min-height: 0;
 }
 
-.code-editor--fill .codemirror-container {
+.code-editor--fill :deep(.t-form-field),
+.code-editor--fill :deep(.t-form-field__control) {
   flex: 1 1 0;
   min-height: 0;
 }
@@ -265,15 +247,9 @@ watch(() => props.readonly, () => { applyReadonly() })
   height: 100%;
 }
 
-.field-label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--t-color-text);
-}
-
 .codemirror-container {
+  flex: 1 1 0;
+  min-width: 0;
   border: 1px solid var(--t-color-border);
   border-radius: var(--t-radius-default);
   min-height: var(--min-height);
