@@ -44,7 +44,9 @@ export interface ModalBoxConfig {
 export interface ModalInputConfig {
   code: string;
   label: string; // #TODO or i18n localization string
-  type: 'text' | 'number' | 'password' | 'email' | 'textarea' | 'swtich' | 'code';
+  type: 'text' | 'number' | 'password' | 'email' | 'textarea' | 'switch' | 'code'
+    /** @deprecated use `switch` */
+    | 'swtich';
   placeholder?: string; // #TODO or i18n localization string
   defaultValue?: string | number | boolean;
   attrs?: Record<string, unknown>;
