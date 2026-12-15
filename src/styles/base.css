@@ -64,6 +64,56 @@ samp {
   from { outline-width: 1px; }
 }
 
+/* The states of a field, one look for every kind. `html:root` outranks the scoped styles of the components. */
+html:root :is(.t-input-wrapper, .t-textarea, .codemirror-container) {
+  border: 1px solid var(--t-field-edge);
+}
+html:root :is(.t-input-wrapper, .t-textarea, .codemirror-container):hover {
+  border-color: var(--t-field-edge-hover);
+}
+/* focus: a 2px ring outside the field */
+html:root .t-input-wrapper:focus-within::after,
+html:root .t-textarea-field:has(.t-textarea:focus-visible)::after {
+  opacity: 0;
+}
+html:root :is(.t-input-wrapper, .codemirror-container):focus-within,
+html:root .t-textarea-field .t-textarea:focus {
+  border-color: var(--t-color-accent);
+  outline: 2px solid var(--t-color-accent);
+  outline-offset: 2px;
+}
+/* unsaved: the app sets data-t-dirty on the field or around it */
+html:root :is(.t-input-wrapper, .t-textarea, .codemirror-container):is([data-t-dirty], [data-t-dirty] *) {
+  box-shadow: inset 4px 0 0 var(--t-color-warning);
+}
+html:root :is(.t-input-wrapper, .t-textarea-field .t-textarea)[data-error] {
+  border-color: var(--t-color-danger);
+}
+html:root :is(.t-input-wrapper:focus-within, .t-textarea-field .t-textarea:focus)[data-error] {
+  outline-color: var(--t-color-danger);
+}
+/* disabled: dashed and greyed, no transparency */
+html:root .t-input-wrapper:is([data-disabled], :has(.t-input:disabled)),
+html:root .t-textarea-field .t-textarea:disabled {
+  opacity: 1;
+  border-style: dashed;
+  border-color: var(--t-field-edge);
+  background-color: color-mix(in srgb, var(--t-color-text) 6%, transparent);
+  color: var(--t-color-text-muted);
+}
+html:root .t-input-wrapper .t-input:disabled {
+  color: var(--t-color-text-muted);
+}
+/* read-only: no frame, no fill; a field that opens a list (select, date, time) and the copy field keep theirs */
+html:root .t-input-wrapper[data-readonly]:not([data-disabled], .t-dropdown *, .t-copy-field *),
+html:root .t-textarea-field .t-textarea[readonly]:not(:disabled) {
+  border-color: transparent;
+  background-color: transparent;
+  outline: none;
+  box-shadow: none;
+  cursor: default;
+}
+
 /* Accent flash for new rows/lines and :target cards: an overlay whose opacity (composited) fades out.
    Duration scales with --t-motion-scale, so it is invisible at motion off. */
 .t-card:target,
