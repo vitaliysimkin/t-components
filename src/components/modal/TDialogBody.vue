@@ -2,6 +2,7 @@
 import { useTemplateRef } from 'vue'
 import TBanner from '../TBanner.vue'
 import TButton from '../TButton.vue'
+import { useBottomInView } from './useBottomInView'
 
 /** Width of the dialog: 460, 560 or 880px, never wider than the screen. */
 export type TDialogBodySize = 'small' | 'medium' | 'large'
@@ -42,7 +43,10 @@ defineSlots<{
   more?: () => unknown
 }>()
 
+const form = useTemplateRef<HTMLElement>('form')
 const content = useTemplateRef<HTMLElement>('content')
+const bottom = useTemplateRef<HTMLElement>('bottom')
+useBottomInView(form, content, bottom)
 
 const onSubmit = (e: Event) => {
   // A form inside the content handles its own submit.
@@ -57,6 +61,7 @@ const onSubmit = (e: Event) => {
 
 <template>
   <form
+    ref="form"
     class="t-dialog-body"
     :class="[`t-dialog-body--${size}`, { 't-dialog-body--compact': compact, 'has-error': error }]"
     novalidate
@@ -69,7 +74,10 @@ const onSubmit = (e: Event) => {
     >
       <slot />
     </div>
-    <div class="t-dialog-body__bottom">
+    <div
+      ref="bottom"
+      class="t-dialog-body__bottom"
+    >
       <div
         v-if="error"
         class="t-dialog-body__error"
@@ -145,7 +153,7 @@ const onSubmit = (e: Event) => {
   overflow-wrap: anywhere;
 }
 
-/* The bottom has no fill, so it looks like the window or the card it lies on, glass too: the content never goes under it. */
+/* The bottom has no fill, so it looks like the window or the card it lies on, glass too: the content under it is cut off (useBottomInView). */
 .t-dialog-body__bottom {
   flex: none;
 }
@@ -183,23 +191,25 @@ const onSubmit = (e: Event) => {
 </style>
 
 <style>
-/* In a window only the content scrolls, the bottom stays in view. The body may be the root of the window content or lie one level deeper. */
-.modal-box > .modal-box-content:has(> .t-dialog-body, > * > .t-dialog-body),
-.t-drawer > .t-drawer__body:has(> .t-dialog-body, > * > .t-dialog-body),
-.modal-box > .modal-box-content > :has(> .t-dialog-body),
-.t-drawer > .t-drawer__body > :has(> .t-dialog-body) {
+/* In a window the bottom stays in view. Alone there (the root or one level deeper) the body takes the window and only its content
+   scrolls; anywhere else the window scrolls and the bottom sticks to its edge. */
+:is(.modal-box-content, .t-drawer__body) .t-dialog-body__bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+
+.modal-box > .modal-box-content:has(> .t-dialog-body:only-child, > :only-child > .t-dialog-body:only-child),
+.t-drawer > .t-drawer__body:has(> .t-dialog-body:only-child, > :only-child > .t-dialog-body:only-child),
+:is(.modal-box > .modal-box-content, .t-drawer > .t-drawer__body) > :only-child:has(> .t-dialog-body:only-child) {
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
 
-.modal-box > .modal-box-content > :has(> .t-dialog-body),
-.modal-box > .modal-box-content > .t-dialog-body,
-.modal-box > .modal-box-content > * > .t-dialog-body,
-.t-drawer > .t-drawer__body > :has(> .t-dialog-body),
-.t-drawer > .t-drawer__body > .t-dialog-body,
-.t-drawer > .t-drawer__body > * > .t-dialog-body {
+:is(.modal-box > .modal-box-content, .t-drawer > .t-drawer__body) > :only-child:is(.t-dialog-body, :has(> .t-dialog-body:only-child)),
+:is(.modal-box > .modal-box-content, .t-drawer > .t-drawer__body) > :only-child > .t-dialog-body:only-child {
   flex: 1 1 auto;
   min-height: 0;
 }
