@@ -174,7 +174,7 @@ document.documentElement.dataset.tTheme = 'graphite'
 
 Форми: `TButton`, `TButtonGroup`, `TToggleButton`, `TInput`, `TTextarea`, `TSelect`, `TSwitch`, `TTag`, `TDateInput`, `TTimeInput`, `TDateTimeInput`, `TTimePicker`, `TDatePicker`, `TCodeEditor`, `TCopyField`, `TCopyChip`.
 
-Навігація / лейаут: `TLink`, `TTabs`, `TSidebar`, `TBreadcrumbs`, `TDropdown`, `TMenu`, `TActionBar`, `TAppBar`, `TTooltip`, `TInfoTip`, `TSplitPane`, `TAvatar`, `TMetaStrip`.
+Навігація / лейаут: `TLink`, `TTabs`, `TSidebar`, `TNavList`, `TBreadcrumbs`, `TDropdown`, `TMenu`, `TActionBar`, `TAppBar`, `TTooltip`, `TInfoTip`, `TSplitPane`, `TAvatar`, `TMetaStrip`.
 
 Таблиці: `TTable`, `TDataTable` (таблиця з джерелом даних: масив або асинхронна функція сторінки, колонки, пейджер, стани завантаження / порожньо / помилка, `refresh()`, збережені сортування й ширини під `storageKey`, `fill` — рядки прокручуються всередині, заголовок і пейджер на місці). Рецепт таблиць у застосунках t-platform: [`docs/tables.md`](https://github.com/vitaliysimkin/t-platform/blob/main/ui/packages/ui/docs/tables.md) у t-platform.
 

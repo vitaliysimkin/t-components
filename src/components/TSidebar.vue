@@ -79,14 +79,17 @@
               </span>
 
               <!-- expandMode="peek": pin keeps the panel open (first in the tab order, focusing it peeks). -->
-              <button
+              <TToggleButton
                 v-if="expandMode === 'peek'"
-                type="button"
                 class="t-sidebar__pin"
-                :aria-label="toggleLabel.pin"
-                :title="toggleLabel.pin"
-                :aria-pressed="!collapsed"
-                @click.stop="toggle"
+                :model-value="!collapsed"
+                :on="{ label: toggleLabel.pin }"
+                :off="{ label: toggleLabel.pin }"
+                icon-only
+                accent
+                size="mini"
+                @click.stop
+                @update:model-value="toggle"
               >
                 <svg
                   class="t-sidebar__pin-icon"
@@ -100,7 +103,7 @@
                 >
                   <path d="M12 17v5M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" />
                 </svg>
-              </button>
+              </TToggleButton>
             </div>
           </slot>
         </div>
@@ -234,13 +237,10 @@
 import { ref, watch, computed, getCurrentInstance, onMounted, onBeforeUnmount, useId } from 'vue'
 import type {} from 'vue-router'
 import Icon from './TIcon.vue'
+import TToggleButton from './TToggleButton.vue'
+import { isNavItemActive, type TNavMenuItem } from './nav'
 
-export interface TSidebarMenuItem {
-  route: string
-  title: string
-  icon: string
-  activeRoutes?: string[]
-  color?: string
+export interface TSidebarMenuItem extends TNavMenuItem {
   /** Optional section label. Consecutive items sharing a group are rendered under one heading. */
   group?: string
 }
@@ -326,9 +326,9 @@ const root = ref<HTMLElement>()
 const nav = ref<HTMLElement>()
 
 const toggleLabel = computed<TSidebarToggleLabel>(() => ({
-  expand: props.toggleLabel?.expand ?? 'Розгорнути',
-  collapse: props.toggleLabel?.collapse ?? 'Згорнути',
-  pin: props.toggleLabel?.pin ?? 'Закріпити'
+  expand: props.toggleLabel?.expand ?? 'Expand',
+  collapse: props.toggleLabel?.collapse ?? 'Collapse',
+  pin: props.toggleLabel?.pin ?? 'Pin'
 }))
 
 const panelId = `t-sidebar-${useId()}`
@@ -362,19 +362,7 @@ const collapseN = computed(() => {
   return last ? last.n + 1 : 1
 })
 
-const isMenuItemActive = (item: MenuItem) => {
-  const currentPath = route.value.path
-
-  if (item.activeRoutes) {
-    return item.activeRoutes.some(
-      (activeRoute) =>
-        currentPath === activeRoute ||
-        currentPath.startsWith(activeRoute + '/')
-    )
-  }
-
-  return currentPath === item.route
-}
+const isMenuItemActive = (item: MenuItem) => isNavItemActive(item, route.value)
 
 /* Active card: one element moved with translateY to the active row. */
 const card = ref<{ y: number; h: number } | null>(null)
@@ -688,8 +676,7 @@ watch(
   transform: none;
 }
 
-.t-sidebar__handle:focus-visible,
-.t-sidebar__pin:focus-visible {
+.t-sidebar__handle:focus-visible {
   outline: 2px solid var(--t-color-focus-ring);
   outline-offset: 2px;
 }
@@ -742,19 +729,10 @@ watch(
 }
 
 /* Pin (expandMode="peek"): slides in on hover / focus */
-.t-sidebar__pin {
+.t-sidebar .t-sidebar__pin {
   margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(var(--header-icon-size) * 0.7);
-  height: calc(var(--header-icon-size) * 0.7);
-  padding: 2px;
-  border: none;
-  background: transparent;
-  color: var(--t-color-text-muted);
-  cursor: pointer;
-  border-radius: var(--t-radius-mini, 4px);
+  width: var(--t-btn-height);
+  padding: 0;
   flex-shrink: 0;
   opacity: 0;
   transform: translateX(calc(-6px * var(--t-motion-move)));
@@ -767,23 +745,13 @@ watch(
 
 .t-sidebar:hover .t-sidebar__pin,
 .t-sidebar:has(:focus-visible) .t-sidebar__pin {
-  opacity: 0.7;
+  opacity: 1;
   transform: none;
 }
 
-.t-sidebar .t-sidebar__pin:hover {
-  background: var(--t-color-hover);
-  color: var(--t-color-text);
-  opacity: 1;
-}
-
-.t-sidebar .t-sidebar__pin[aria-pressed='true'] {
-  color: var(--t-color-accent);
-}
-
 .t-sidebar__pin-icon {
-  width: 100%;
-  height: 100%;
+  width: 1em;
+  height: 1em;
 }
 
 /* Content */

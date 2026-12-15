@@ -164,6 +164,8 @@ color: color-mix(in srgb, var(--t-color-success) 78%, var(--t-color-text));
 
 **Сайдбар (`TSidebar`):** на `sidebar-bg`, права лінія `border`. Активний пункт — картка `surface` + `inset 0 0 0 1px border`, що переїжджає між пунктами, іконка `accent`. Групи — через `group` у `menuItems`; у згорнутому стані заголовок групи стає роздільником. Розгортання — кругла кнопка на краю (`expandMode="handle"`) або показ поверх контенту при наведенні з кнопкою-шпилькою (`expandMode="peek"`).
 
+**Бічний список (`TNavList`):** той самий рядок, що в `TSidebar`: активний — `surface` + `inset 0 0 0 1px border`, іконка `accent`. Висота 38px, інша — через `--t-nav-list-item-h` (48px на телефоні).
+
 **Таблиця:** заголовок прозорий, muted, 500; рядки розділені `border`; hover `--t-color-hover`; selected `accent-plain-bg`.
 
 **Тост / банер:** `surface` + `border` + `radius-medium` + `shadow-2`; статусний варіант — тінт фону і рамка `color-mix(status 35%, border)`.

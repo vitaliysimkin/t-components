@@ -36,7 +36,7 @@ describe('TSidebar', () => {
     expect(root.querySelector('.t-sidebar__logo')?.tagName).toBe('SPAN')
     const handle = root.querySelector('.t-sidebar__handle') as HTMLButtonElement
     expect(handle.getAttribute('aria-expanded')).toBe('false')
-    expect(handle.getAttribute('aria-label')).toBe('Розгорнути')
+    expect(handle.getAttribute('aria-label')).toBe('Expand')
     const panel = root.querySelector('.t-sidebar__panel') as HTMLElement
     expect(panel.id).toBeTruthy()
     expect(handle.getAttribute('aria-controls')).toBe(panel.id)
@@ -46,7 +46,7 @@ describe('TSidebar', () => {
     expect(emitted().toggle).toEqual([[false]])
     expect(root.classList.contains('t-sidebar--collapsed')).toBe(false)
     expect(handle.getAttribute('aria-expanded')).toBe('true')
-    expect(handle.getAttribute('aria-label')).toBe('Згорнути')
+    expect(handle.getAttribute('aria-label')).toBe('Collapse')
   })
 
   it('handle uses expandIcon / collapseIcon when given, else the built-in chevron', async () => {
@@ -73,14 +73,14 @@ describe('TSidebar', () => {
     expect(btn.parentElement?.lastElementChild).toBe(btn)
     expect(btn.previousElementSibling?.classList.contains('t-sidebar__footer')).toBe(true)
     expect(btn.getAttribute('aria-expanded')).toBe('true')
-    expect(btn.getAttribute('aria-label')).toBe('Згорнути')
-    expect(btn.textContent?.trim()).toBe('Згорнути')
+    expect(btn.getAttribute('aria-label')).toBe('Collapse')
+    expect(btn.textContent?.trim()).toBe('Collapse')
 
     await fireEvent.click(btn)
     expect(emitted()['update:collapsed']).toEqual([[true]])
     expect(emitted().toggle).toEqual([[true]])
     expect(btn.getAttribute('aria-expanded')).toBe('false')
-    expect(btn.getAttribute('aria-label')).toBe('Розгорнути')
+    expect(btn.getAttribute('aria-label')).toBe('Expand')
     // the label stays in the DOM; the rail clip hides it while collapsed
     expect(btn.querySelector('.t-sidebar__text')).not.toBeNull()
     expect(btn.querySelector('svg')).not.toBeNull()
@@ -176,7 +176,7 @@ describe('TSidebar', () => {
     const { root, emitted, rerender } = await mount({ collapsed: true, expandMode: 'peek' })
     const pin = root.querySelector('.t-sidebar__pin') as HTMLButtonElement
     expect(pin.getAttribute('aria-pressed')).toBe('false')
-    expect(pin.getAttribute('aria-label')).toBe('Закріпити')
+    expect(pin.getAttribute('aria-label')).toBe('Pin')
 
     await fireEvent.click(pin)
     expect(emitted()['update:collapsed']).toEqual([[false]])
@@ -186,7 +186,7 @@ describe('TSidebar', () => {
 
     await fireEvent.click(pin)
     expect(emitted()['update:collapsed']).toEqual([[false], [true]])
-    expect(pin.getAttribute('aria-label')).toBe('Закріпити')
+    expect(pin.getAttribute('aria-label')).toBe('Pin')
     expect(root.classList.contains('t-sidebar--collapsed')).toBe(true)
   })
 
