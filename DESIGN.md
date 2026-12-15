@@ -60,7 +60,7 @@ background: var(--t-color-success-plain-bg);
 color: color-mix(in srgb, var(--t-color-success) 78%, var(--t-color-text));
 ```
 
-Той самий рецепт у `TTag`, тостах `TNotifications`, банерах. Не вигадуй нових комбінацій.
+Той самий рецепт у `TTag`, тостах `TNotifications`, `TBanner`. Тони скрізь однакові: `neutral`, `accent`, `info`, `success`, `warning`, `danger`. Не вигадуй нових комбінацій.
 
 ### Темна тема
 
@@ -101,7 +101,7 @@ color: color-mix(in srgb, var(--t-color-success) 78%, var(--t-color-text));
 Шкала 4px: `--t-space-1..8` = 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64.
 
 - Всередині контролу: `0 var(--t-space-3)`.
-- Всередині картки: header `space-3 space-4`, body `space-4`.
+- Всередині картки: header `space-3 space-4`, body `space-4`; `island` — `space-3`, `padding="small"` — `space-2`.
 - Між картками на сторінці: `space-4`. Між секціями: `space-5`.
 - Gap між іконкою й текстом: `space-2`. Між чипами: `space-2`.
 
@@ -117,7 +117,7 @@ color: color-mix(in srgb, var(--t-color-success) 78%, var(--t-color-text));
 | `--t-shadow-2` | попапи, випадайки, тости |
 | `--t-shadow-3` | модалки, drawer |
 
-Тінь тонується `--t-shadow-color` (текст у light, чорний у dark). Картки й таблиці тіні **не мають** — тільки рамку.
+Тінь тонується `--t-shadow-color` (текст у light, чорний у dark). Картки й таблиці тіні **не мають** — тільки рамку. Виняток — `TCard variant="island"`: тінь лише з `--t-island-shadow`, якщо застосунок її задав.
 
 ---
 
@@ -144,7 +144,7 @@ color: color-mix(in srgb, var(--t-color-success) 78%, var(--t-color-text));
 
 ## 6. Компонентні рецепти
 
-**Картка (`TCard`, будь-який контейнер):** `surface` + `1px border` + `radius-large`, без тіні. Header відділений хейрлайном, вага 600.
+**Картка (`TCard`):** `outline` (за замовчуванням) — `surface` + `1px border` + `radius-large`, без тіні, header відділений хейрлайном, вага 600. `island` — блок сторінки: заливка аркуша (`--t-sheet-bg`, на скляних наборах скло), без рамки й ліній. `plain` — без рамки й заливки. Картка з рамкою — лише всередині блоку або діалогу.
 
 **Кнопка `neutral`:** `surface` + `border`, текст `--t-color-text`. Hover — акцентний тінт. Це «кнопка за замовчуванням»; `accent` — одна на екран.
 
@@ -171,6 +171,12 @@ color: color-mix(in srgb, var(--t-color-success) 78%, var(--t-color-text));
 **Тост / банер:** `surface` + `border` + `radius-medium` + `shadow-2`; статусний варіант — тінт фону і рамка `color-mix(status 35%, border)`.
 
 **Тег / бейдж:** `radius-pill`, статусний рецепт із §2.
+
+**Крапка стану (`TDot`):** одна на всі місця; `TTag dot`, `TBanner`, `TSaveBar` беруть її. `TBadge` — лічильник на кутку іншого елемента.
+
+**Порожньо, помилка, завантаження:** `TEmpty` (`tone="danger" retry` — збій), завантаження — `TSkeleton`.
+
+**Заголовок розділу (`TSectionTitle`):** `block` — h2, `part` — h3, `label` — mini, muted.
 
 ---
 

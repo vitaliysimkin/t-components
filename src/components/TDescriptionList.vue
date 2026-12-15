@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { getCurrentInstance } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import Icon from './TIcon.vue'
+import TLink from './TLink.vue'
 import TTag from './TTag.vue'
 import type { TTone } from './types'
 
@@ -30,9 +30,6 @@ withDefaults(defineProps<TDescriptionListProps>(), {
   layout: 'columns',
   size: 'default',
 })
-
-// vue-router is an optional peer: use RouterLink only when a router is installed.
-const hasRouter = !!getCurrentInstance()!.proxy!.$router
 
 const isEmpty = (v: TDescriptionItem['value']) => v === undefined || v === null || v === ''
 </script>
@@ -67,18 +64,11 @@ const isEmpty = (v: TDescriptionItem['value']) => v === undefined || v === null 
           <template v-if="isEmpty(item.value)">
             —
           </template>
-          <RouterLink
-            v-else-if="item.to && hasRouter"
+          <TLink
+            v-else-if="item.to"
             :to="item.to"
-            class="t-description-list__link"
-          >
-            {{ item.value }}
-          </RouterLink>
-          <a
-            v-else-if="typeof item.to === 'string'"
-            :href="item.to"
-            class="t-description-list__link"
-          >{{ item.value }}</a>
+            :label="String(item.value)"
+          />
           <TTag
             v-else-if="item.tone"
             size="small"
@@ -141,15 +131,6 @@ const isEmpty = (v: TDescriptionItem['value']) => v === undefined || v === null 
   flex: none;
   align-self: center;
   font-size: 1rem;
-}
-
-.t-description-list__link {
-  color: var(--t-color-accent);
-  text-decoration: none;
-}
-
-.t-description-list__link:is(:hover, :focus-visible) {
-  text-decoration: underline;
 }
 
 .t-description-list--striped {

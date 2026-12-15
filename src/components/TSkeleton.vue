@@ -198,6 +198,7 @@ const width = (i: number) => ({ width: WIDTHS[(i - 1) % WIDTHS.length] })
 }
 
 .t-skeleton__row > .t-skeleton__bar { flex: none; }
+.t-skeleton__row > .t-skeleton__bar:first-child { flex-shrink: 1; }
 .t-skeleton__row > .t-skeleton__bar:nth-child(2) { margin-left: auto; }
 
 .t-skeleton__field {
