@@ -145,3 +145,36 @@ describe('Enter in a field', () => {
     expect(all.map((w) => enter(w.get('input').element))).toEqual(['submits', 'submits', 'submits'])
   })
 })
+
+describe('the bottom of TDialogBody in a scrolled window', () => {
+  // Layout: window 0…300, content 0…500, buttons 50px high after it (`stuck`: where `sticky` put them).
+  const open = (parent: string, stuck: number) => {
+    document.body.innerHTML = `<div class="${parent}"><div><div><div id="at"></div></div></div></div>`
+    const rect = (top: number, height: number) => () => ({ top, height, bottom: top + height }) as DOMRect
+    const size = (el: Element, top: number, height: number) => {
+      el.getBoundingClientRect = rect(top, height)
+      Object.defineProperties(el, { offsetHeight: { value: height }, clientHeight: { value: height }, clientTop: { value: 0 } })
+    }
+    const box = document.querySelector(`.${parent}`)!
+    const w = mount(TDialogBody, { props: { submitText: 'Save', error: 'Failed' }, attachTo: '#at' })
+    const content = w.get<HTMLElement>('.t-dialog-body__content').element
+    const bottom = w.get<HTMLElement>('.t-dialog-body__bottom').element
+    size(box, 0, 300)
+    size(content, 0, 500)
+    size(bottom, stuck, 50)
+    box.dispatchEvent(new Event('scroll'))
+    return { shift: bottom.style.transform, clip: content.style.clipPath }
+  }
+
+  it.each(['modal-box-content', 't-drawer__body'])('%s: the content under the buttons is cut off', (parent) => {
+    expect(open(parent, 250)).toEqual({ shift: '', clip: 'inset(-100vmax -100vmax 250px)' })
+  })
+
+  it('a wrapper that breaks `sticky`: the buttons are shifted into view', () => {
+    expect(open('modal-box-content', 500)).toEqual({ shift: 'translateY(-250px)', clip: 'inset(-100vmax -100vmax 250px)' })
+  })
+
+  it('outside a window nothing is moved', () => {
+    expect(open('page', 500)).toEqual({ shift: '', clip: '' })
+  })
+})
