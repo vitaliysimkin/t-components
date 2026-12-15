@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { render, fireEvent } from '@testing-library/vue'
 import TLogPane from '../components/TLogPane.vue'
 
@@ -15,6 +16,14 @@ describe('TLogPane', () => {
     expect(getByText('boom').className).toBe('is-err')
     expect(getByText('[x]')).toBeTruthy()
     expect(getByText('careful').className).toBe('is-warn')
+  })
+
+  it('opens at the last line', async () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000)
+    const { getByRole } = render(TLogPane, { props: { lines } })
+    await nextTick()
+    expect(getByRole('log').scrollTop).toBe(1000)
+    height.mockRestore()
   })
 
   it('shows the to-end button after scrolling up', async () => {

@@ -1,0 +1,81 @@
+/* The one look of "segmented", shared by TTabs and TButtonGroup. The component gives --g-h / --g-r
+   (control height / radius of its size) and --seg-tone / --seg-tint (text and fill of the selected segment).
+   `:root` outranks the scoped styles of the two components. */
+:root :is(.t-button-group--segmented, .t-tabs[variant='segmented'] .t-tabs__list) {
+  --g-bh: calc(var(--g-h) - 4px);
+  isolation: isolate;
+  gap: 2px;
+  padding: 2px;
+  border-radius: calc(var(--g-r) + 2px);
+  /* Hairline keeps the track visible in dark, where surface-2 is close to surface. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-color-border) 70%, transparent);
+}
+
+/* Lower than the glass fill of theme.css. */
+.t-button-group--segmented,
+.t-tabs[variant='segmented'] .t-tabs__list {
+  background: var(--t-color-surface-2);
+}
+
+:root :is(.t-button-group--segmented > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab) {
+  position: relative;
+  height: var(--g-bh);
+  border-radius: var(--g-r);
+  background-color: color-mix(in srgb, currentColor var(--g-a, 0%), transparent);
+}
+
+:root :is(.t-button-group--segmented > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab):not(:disabled):hover { --g-a: 8%; }
+:root :is(.t-button-group--segmented > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab):not(:disabled):active { --g-a: 14%; }
+
+:root :is(.t-button-group--segmented > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab):is([aria-pressed='false'], [aria-selected='false']):not(:hover) {
+  color: color-mix(in srgb, var(--t-color-text) 55%, var(--t-color-text-muted));
+}
+
+/* Selected: text in the tone and a light fill of it over the thumb. */
+:root :is(.t-button-group--segmented > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab):is([aria-pressed='true'], [aria-selected='true']) {
+  color: var(--seg-tone);
+  background-color: var(--seg-tint);
+}
+
+/* Thumb: one sliding pill (TButtonGroup, single select) or one per selected segment. */
+:root .t-button-group__pill,
+:root :is(.t-button-group--segmented.t-button-group--multi > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab)::before {
+  position: absolute;
+  border-radius: var(--g-r);
+  background: var(--t-color-surface);
+  box-shadow: var(--t-shadow-1), 0 0 0 1px color-mix(in srgb, var(--t-color-text) 14%, transparent);
+  pointer-events: none;
+}
+
+:root :is(.t-button-group--segmented.t-button-group--multi > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab)::before {
+  content: '';
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  transform: scale(calc(1 - 0.08 * var(--t-motion-move)));
+  transition:
+    opacity var(--t-duration) var(--t-ease),
+    transform var(--t-duration-slow) var(--t-ease-spring);
+}
+
+:root :is(.t-button-group--segmented.t-button-group--multi > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab):is([aria-pressed='true'], [aria-selected='true'])::before {
+  opacity: 1;
+  transform: none;
+}
+
+/* Short dividers in the gap; gone next to a thumb or under hover. */
+:root :is(.t-button-group--segmented > .t-button + .t-button, .t-tabs[variant='segmented'] .t-tabs__tab + .t-tabs__tab)::after {
+  content: '';
+  position: absolute;
+  left: -1.5px;
+  top: 28%;
+  bottom: 28%;
+  width: 1px;
+  background: var(--t-color-border);
+  transition: opacity var(--t-duration) var(--t-ease);
+}
+
+:root :is(.t-button-group--segmented > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab):is([aria-pressed='true'], [aria-selected='true'], :hover)::after,
+:root :is(.t-button-group--segmented > .t-button, .t-tabs[variant='segmented'] .t-tabs__tab):is([aria-pressed='true'], [aria-selected='true'], :hover) + :is(.t-button, .t-tabs__tab)::after {
+  opacity: 0;
+}
