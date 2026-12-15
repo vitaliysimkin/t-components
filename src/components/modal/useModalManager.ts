@@ -9,6 +9,10 @@ export interface ModalBoxInstance {
   icon?: string
   contentComponent?: Component
   componentProps?: Record<string, unknown>
+  /** Content after the title in the window header */
+  titleExtra?: Component
+  /** Buttons before the window buttons in the header */
+  headerActions?: Component
 }
 
 // Глобальний стан модальних вікон
@@ -41,8 +45,10 @@ export function useModalManager() {
     icon?: string;
     inputs: Array<ModalInputConfig> | ModalInputConfig;
     onSubmit?: (values: Record<string, unknown>) => void;
+    submitLabel?: string;
+    cancelLabel?: string;
   }): string => {
-    const { label, icon, inputs, onSubmit, ...modalConfig } = config || { inputs: [] }
+    const { label, icon, inputs, onSubmit, submitLabel, cancelLabel, ...modalConfig } = config || { inputs: [] }
     
     const finalConfig = createModalConfig({
       blocking: true,
@@ -62,6 +68,8 @@ export function useModalManager() {
       contentComponent: TInputModalBox,
       componentProps: {
         inputs,
+        submitLabel,
+        cancelLabel,
         onSubmit: (values: Record<string, unknown>) => {
           onSubmit?.(values)
           closeModal(modalId)
@@ -83,8 +91,10 @@ export function useModalManager() {
     icon?: string;
     contentComponent?: Component;
     componentProps?: Record<string, unknown>;
+    titleExtra?: Component;
+    headerActions?: Component;
   }): string => {
-    const { label, icon, contentComponent, componentProps, ...modalConfig } = config || {}
+    const { label, icon, contentComponent, componentProps, titleExtra, headerActions, ...modalConfig } = config || {}
     const finalConfig = createModalConfig(modalConfig)
     const newModal: ModalBoxInstance = {
       id: finalConfig.id!,
@@ -92,7 +102,9 @@ export function useModalManager() {
       label,
       icon,
       contentComponent,
-      componentProps
+      componentProps,
+      titleExtra,
+      headerActions
     }
 
     modalBoxes.value.push(newModal)

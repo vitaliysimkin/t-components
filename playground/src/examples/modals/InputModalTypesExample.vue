@@ -11,7 +11,7 @@ const openAdvancedModal = () => {
       { code: 'age', label: 'Age', type: 'number', placeholder: 'Enter age', attrs: { min: 18, max: 120 } },
       { code: 'bio', label: 'Bio', type: 'textarea', placeholder: 'Tell us about yourself...', attrs: { rows: 3 } },
       { code: 'json', label: 'Profile Data', type: 'code', defaultValue: '{ "key": "value" }', attrs: { language: 'json', maxHeight: '200px' } },
-      { code: 'subscribe', label: '', type: 'swtich', placeholder: 'Subscribe to newsletter', defaultValue: true }
+      { code: 'subscribe', label: '', type: 'switch', placeholder: 'Subscribe to newsletter', defaultValue: true }
     ],
     onSubmit: (values) => {
       alert('Registration submitted!\n' + JSON.stringify(values, null, 2))

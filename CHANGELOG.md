@@ -18,15 +18,22 @@
 - `TMenu` — рядки меню для панелі `TDropdown`: `items` (`TMenuItem`: `id`, `label`, `icon`, `dot`, `hint`, `selected`, `disabled`, `danger`, `separator`, `children`), подія `select`, `selectable` (вибір одного пункту, з `multiple` — кількох), підменю на місці меню з рядком «назад» (`backLabel`), слот `item`, `ariaLabel`; стрілки, Home і End.
 - `TDropdown` — проп `block` (на всю ширину контейнера); стрілки на кнопці переводять фокус у відкрите `TMenu`.
 - `TActionBar` — проп `moreLabel` (`aria-label` кнопки «⋯», за замовчуванням `More`).
+- `TDialogBody` — вміст діалогу з одним рядком кнопок: `size` (`small` 460, `medium` 560, `large` 880 px), `submitText`, `cancelText`, `busy`, `submitDisabled`, `error` (внизу, над кнопками), `danger`, `compact`; слоти `default`, `footer`, `start`, `more`. Enter у полі надсилає форму.
+- `TDrawer` — вікно по центру поверх сторінки: `title`, `subtitle`, `width`, `closeLabel`, `closeHint`; слоти `head`, `subtitle`, `default`, `footer`; подія `close`.
+- `TModalBox` — слоти `title-extra` і `header-actions` (у `modalManager.openModal` — компоненти `titleExtra`, `headerActions`); назви кнопок вікна `closeLabel`, `minimizeLabel`, `restoreLabel` (також у `TModalBoxHost`).
+- `TConfirmDialog` — `subject`, `details`, `requireText`, `requireLabel`, `requireHint`, `danger`, `busy`, `error`, слоти `default` і `start`; перші пʼять приймає і `useDialog().confirm`.
+- `openInputModal` — `submitLabel`, `cancelLabel`; тип поля `switch` (старе `swtich` працює далі).
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
 - `TDatePicker`: цифри однакової ширини.
 - Стани полів однакові в `TInput`, `TTextarea` і `TCodeEditor`: рамка з контрастом від 3:1, фокус кільцем 2px зовні поля, вимкнене поле пунктирне й сіре замість прозорого. Поле «лише для читання» без рамки й тла, крім `TSelect`, полів дати й часу та `TCopyField`.
 - `TActionBar` — меню «⋯» малює `TMenu`.
+- `TConfirmDialog`, `TPromptDialog`, `TInputModalBox` побудовані на `TDialogBody`: головна кнопка акцентна (також для `success`), червона лише для `danger`; Enter у полі підтверджує. Поля `TInputModalBox` — на `TFormField`.
 
 ### Fixed
 - `TDropdown` — Escape закриває лише останню відкриту панель і не доходить до діалогу під нею; фокус із панелі повертається на кнопку.
+- `TModalBox`: дотик до кнопок у шапці вікна спрацьовує на сенсорному екрані.
 
 ## [1.14.0] - 2026-12-11
 

@@ -4,8 +4,9 @@ import type { ModalInputConfig } from './types'
 import TInput from '../TInput.vue'
 import TTextarea from '../TTextarea.vue'
 import TSwitch from '../TSwitch.vue'
-import TButton from '../TButton.vue'
+import TFormField from '../TFormField.vue'
 import TCodeEditor from '../TCodeEditor.vue'
+import TDialogBody from './TDialogBody.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -24,6 +25,8 @@ const props = withDefaults(
 const inputsArray = computed(() =>
   Array.isArray(props.inputs) ? props.inputs : [props.inputs]
 )
+
+const isSwitch = (input: ModalInputConfig) => input.type === 'switch' || input.type === 'swtich'
 
 const values = ref<Record<string, unknown>>({})
 
@@ -62,90 +65,51 @@ const setBooleanValue = (code: string, value: boolean) => {
 </script>
 
 <template>
-  <div class="t-input-modal">
-    <div class="t-input-modal-form">
-      <div 
-        v-for="input in inputsArray" 
-        :key="input.code"
-        class="t-input-modal-field"
-      >
-        <label class="t-input-modal-label">{{ input.label }}</label>
-        <TTextarea 
-          v-if="input.type === 'textarea'"
-          :model-value="getTextValue(input.code)"
-          :placeholder="input.placeholder"
-          v-bind="input.attrs"
-          @update:model-value="setTextValue(input.code, $event)"
-        />
-        <TSwitch
-          v-else-if="input.type === 'swtich'"
-          :model-value="getBooleanValue(input.code)"
-          :label="input.label"
-          v-bind="input.attrs"
-          @update:model-value="setBooleanValue(input.code, $event)"
-        />
-        <TCodeEditor
-          v-else-if="input.type === 'code'"
-          :model-value="getTextValue(input.code)"
-          v-bind="input.attrs"
-          @update:model-value="setTextValue(input.code, $event)"
-        />
-        <TInput 
-          v-else
-          :model-value="getInputValue(input.code)"
-          :type="input.type"
-          :placeholder="input.placeholder"
-          v-bind="input.attrs"
-          @update:model-value="setTextValue(input.code, $event)"
-        />
-      </div>
-    </div>
-    <div class="t-input-modal-actions">
-      <TButton
-        variant="neutral"
-        @click="handleCancel"
-      >
-        {{ cancelLabel }}
-      </TButton>
-      <TButton
-        variant="accent"
-        @click="handleSubmit"
-      >
-        {{ submitLabel }}
-      </TButton>
-    </div>
-  </div>
+  <TDialogBody
+    class="t-input-modal"
+    compact
+    :submit-text="submitLabel"
+    :cancel-text="cancelLabel"
+    @submit="handleSubmit"
+    @cancel="handleCancel"
+  >
+    <TFormField
+      v-for="input in inputsArray"
+      :key="input.code"
+      v-slot="{ id }"
+      :label="isSwitch(input) ? undefined : input.label"
+    >
+      <TTextarea
+        v-if="input.type === 'textarea'"
+        :id="id"
+        :model-value="getTextValue(input.code)"
+        :placeholder="input.placeholder"
+        v-bind="input.attrs"
+        @update:model-value="setTextValue(input.code, $event)"
+      />
+      <TSwitch
+        v-else-if="isSwitch(input)"
+        :id="id"
+        :model-value="getBooleanValue(input.code)"
+        :label="input.label"
+        v-bind="input.attrs"
+        @update:model-value="setBooleanValue(input.code, $event)"
+      />
+      <TCodeEditor
+        v-else-if="input.type === 'code'"
+        :model-value="getTextValue(input.code)"
+        v-bind="input.attrs"
+        @update:model-value="setTextValue(input.code, $event)"
+      />
+      <TInput
+        v-else
+        :id="id"
+        :model-value="getInputValue(input.code)"
+        :type="input.type"
+        :placeholder="input.placeholder"
+        v-bind="input.attrs"
+        @update:model-value="setTextValue(input.code, $event)"
+      />
+    </TFormField>
+  </TDialogBody>
 </template>
-
-<style scoped>
-.t-input-modal {
-  display: flex;
-  flex-direction: column;
-  gap: var(--t-space-4);
-  padding: var(--t-space-4);
-}
-
-.t-input-modal-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--t-space-3);
-}
-
-.t-input-modal-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--t-space-2);
-}
-
-.t-input-modal-label {
-  font-size: var(--t-font-size-default);
-  font-weight: 500;
-  color: var(--t-color-text);
-}
-
-.t-input-modal-actions {
-  display: flex;
-  gap: var(--t-space-2);
-  justify-content: flex-end;
-}
-</style>

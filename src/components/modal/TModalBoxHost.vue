@@ -15,10 +15,26 @@
         :icon="modal.icon"
         :content-component="modal.contentComponent"
         :component-props="modal.componentProps"
+        :close-label="closeLabel"
+        :minimize-label="minimizeLabel"
+        :restore-label="restoreLabel"
         @activate="modalManager.setActiveModal"
         @toggle-minimize="modalManager.toggleMinimize"
         @close="modalManager.closeModal"
-      />
+      >
+        <template
+          v-if="modal.titleExtra"
+          #title-extra
+        >
+          <component :is="modal.titleExtra" />
+        </template>
+        <template
+          v-if="modal.headerActions"
+          #header-actions
+        >
+          <component :is="modal.headerActions" />
+        </template>
+      </TModalBox>
     </div>
   </Teleport>
 </template>
@@ -28,6 +44,9 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import TModalBox from './TModalBox.vue'
 import { overlayVisible as draggerOverlayVisible } from './useDragger'
 import { modalManager } from './useModalManager'
+
+/** Names of the buttons of every window */
+defineProps<{ closeLabel?: string; minimizeLabel?: string; restoreLabel?: string }>()
 
 // Computed properties
 const overlayVisible = computed(() => draggerOverlayVisible.value)

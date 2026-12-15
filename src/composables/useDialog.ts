@@ -1,6 +1,6 @@
 import { watchEffect, type Component } from 'vue'
 import { modalManager } from '../components/modal/useModalManager'
-import TConfirmDialog from '../components/modal/TConfirmDialog.vue'
+import TConfirmDialog, { type TConfirmRequireText } from '../components/modal/TConfirmDialog.vue'
 import TPromptDialog from '../components/modal/TPromptDialog.vue'
 
 // ─── Public types ────────────────────────────────────────────────────────────
@@ -25,11 +25,23 @@ export interface DialogBaseOpts {
 export interface ConfirmOpts extends DialogBaseOpts {
   /** Label for the cancel button */
   cancelText?: string
+  /** What the action is about: shown after the message */
+  subject?: string
+  /** Small text under the message */
+  details?: string
+  /** The confirm button works only after this text is typed */
+  requireText?: TConfirmRequireText
+  /** Label of the field of `requireText`; `{value}` is the text to type */
+  requireLabel?: string
+  /** Hint under the field of `requireText` */
+  requireHint?: string
 }
 
 export type AlertOpts = DialogBaseOpts
 
-export interface PromptOpts extends ConfirmOpts {
+export interface PromptOpts extends DialogBaseOpts {
+  /** Label for the cancel button */
+  cancelText?: string
   /** Pre-filled input value */
   inputValue?: string
   /** Placeholder text for the input field */
@@ -62,48 +74,15 @@ export function useDialog() {
    * Resolves `true` when confirmed, `false` when cancelled (or Escape / backdrop-click).
    */
   function confirm(opts: ConfirmOpts = {}): Promise<boolean> {
-    return new Promise<boolean>(resolve => {
-      let resolved = false
-
-      const settle = (value: boolean) => {
-        if (resolved) return
-        resolved = true
-        resolve(value)
-      }
-
-      const modalId = modalManager.openModal({
-        label: opts.title ?? 'Confirm',
-        contentComponent: TConfirmDialog,
-        componentProps: {
-          title: opts.title,
-          message: opts.message,
-          confirmText: opts.confirmText ?? 'OK',
-          cancelText: opts.cancelText ?? 'Cancel',
-          variant: opts.variant ?? 'neutral',
-          alertMode: false,
-          contentComponent: opts.contentComponent ?? null,
-          componentProps: opts.componentProps ?? {},
-          onConfirm: () => {
-            modalManager.closeModal(modalId)
-            settle(true)
-          },
-          onCancel: () => {
-            modalManager.closeModal(modalId)
-            settle(false)
-          },
-        },
-        // Modal configuration: blocking, no chrome, the default position
-        blocking: true,
-        blockingDismissible: true,
-        resizable: false,
-        minimizable: false,
-        draggable: false,
-        closable: false,
-        size: { width: 400, height: 'min-content' },
-      })
-
-      // Handle external close (Escape / backdrop-click via TModalBoxHost)
-      _watchModalRemoval(modalId, () => settle(false))
+    return _open(TConfirmDialog, 'Confirm', false, () => true, {
+      ..._common(opts),
+      cancelText: opts.cancelText ?? 'Cancel',
+      subject: opts.subject,
+      details: opts.details,
+      requireText: opts.requireText,
+      requireLabel: opts.requireLabel,
+      requireHint: opts.requireHint,
+      alertMode: false,
     })
   }
 
@@ -112,47 +91,7 @@ export function useDialog() {
    * Resolves when the user clicks OK, Escape, or the backdrop.
    */
   function alert(opts: AlertOpts = {}): Promise<void> {
-    return new Promise<void>(resolve => {
-      let resolved = false
-
-      const settle = () => {
-        if (resolved) return
-        resolved = true
-        resolve()
-      }
-
-      const modalId = modalManager.openModal({
-        label: opts.title ?? 'Alert',
-        contentComponent: TConfirmDialog,
-        componentProps: {
-          title: opts.title,
-          message: opts.message,
-          confirmText: opts.confirmText ?? 'OK',
-          variant: opts.variant ?? 'neutral',
-          alertMode: true,
-          contentComponent: opts.contentComponent ?? null,
-          componentProps: opts.componentProps ?? {},
-          onConfirm: () => {
-            modalManager.closeModal(modalId)
-            settle()
-          },
-          onCancel: () => {
-            // not reachable in alertMode but wired for safety
-            modalManager.closeModal(modalId)
-            settle()
-          },
-        },
-        blocking: true,
-        blockingDismissible: true,
-        resizable: false,
-        minimizable: false,
-        draggable: false,
-        closable: false,
-        size: { width: 400, height: 'min-content' },
-      })
-
-      _watchModalRemoval(modalId, settle)
-    })
+    return _open<void>(TConfirmDialog, 'Alert', undefined, () => undefined, { ..._common(opts), alertMode: true })
   }
 
   /**
@@ -160,55 +99,66 @@ export function useDialog() {
    * Resolves to the entered string when confirmed, or `null` on cancel / Escape / backdrop.
    */
   function prompt(opts: PromptOpts = {}): Promise<string | null> {
-    return new Promise<string | null>(resolve => {
-      let resolved = false
-
-      const settle = (value: string | null) => {
-        if (resolved) return
-        resolved = true
-        resolve(value)
-      }
-
-      const modalId = modalManager.openModal({
-        label: opts.title ?? 'Prompt',
-        contentComponent: TPromptDialog,
-        componentProps: {
-          title: opts.title,
-          message: opts.message,
-          confirmText: opts.confirmText ?? 'OK',
-          cancelText: opts.cancelText ?? 'Cancel',
-          variant: opts.variant ?? 'neutral',
-          inputValue: opts.inputValue ?? '',
-          placeholder: opts.placeholder,
-          inputLabel: opts.inputLabel,
-          contentComponent: opts.contentComponent ?? null,
-          componentProps: opts.componentProps ?? {},
-          onConfirm: (value: string) => {
-            modalManager.closeModal(modalId)
-            settle(value)
-          },
-          onCancel: () => {
-            modalManager.closeModal(modalId)
-            settle(null)
-          },
-        },
-        blocking: true,
-        blockingDismissible: true,
-        resizable: false,
-        minimizable: false,
-        draggable: false,
-        closable: false,
-        size: { width: 400, height: 'min-content' },
-      })
-
-      _watchModalRemoval(modalId, () => settle(null))
+    return _open<string | null>(TPromptDialog, 'Prompt', null, (value) => value ?? '', {
+      ..._common(opts),
+      cancelText: opts.cancelText ?? 'Cancel',
+      inputValue: opts.inputValue ?? '',
+      placeholder: opts.placeholder,
+      inputLabel: opts.inputLabel,
     })
   }
 
   return { confirm, alert, prompt }
 }
 
-// ─── Internal helper ──────────────────────────────────────────────────────────
+// ─── Internal helpers ─────────────────────────────────────────────────────────
+
+/** Props that all three dialogs share, with their defaults. */
+const _common = (opts: DialogBaseOpts) => ({
+  title: opts.title,
+  message: opts.message,
+  confirmText: opts.confirmText ?? 'OK',
+  variant: opts.variant ?? 'neutral',
+  contentComponent: opts.contentComponent ?? null,
+  componentProps: opts.componentProps ?? {},
+})
+
+/**
+ * Opens `component` in a blocking window without chrome. Resolves once: `confirmed(value)` on confirm,
+ * `cancelled` on cancel, Escape, backdrop-click or any other close of the window.
+ */
+function _open<T>(
+  component: Component,
+  fallbackLabel: string,
+  cancelled: T,
+  confirmed: (value?: string) => T,
+  componentProps: Record<string, unknown> & { title?: string },
+): Promise<T> {
+  return new Promise<T>(resolve => {
+    // A promise settles once, so the later calls (the window removed after a confirm) change nothing.
+    const close = (value: T) => {
+      resolve(value)
+      modalManager.closeModal(modalId)
+    }
+    const modalId = modalManager.openModal({
+      label: componentProps.title ?? fallbackLabel,
+      contentComponent: component,
+      componentProps: {
+        ...componentProps,
+        onConfirm: (value?: string) => close(confirmed(value)),
+        onCancel: () => close(cancelled),
+      },
+      blocking: true,
+      blockingDismissible: true,
+      resizable: false,
+      minimizable: false,
+      draggable: false,
+      closable: false,
+      size: { width: 400, height: 'min-content' },
+    })
+    _watchModalRemoval(modalId, () => resolve(cancelled))
+  })
+}
 
 /**
  * Watches the reactive modal list; fires `callback` once when the modal with
