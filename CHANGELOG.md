@@ -18,7 +18,7 @@
 - `TMenu` — рядки меню для панелі `TDropdown`: `items` (`TMenuItem`: `id`, `label`, `icon`, `dot`, `hint`, `selected`, `disabled`, `danger`, `separator`, `children`), подія `select`, `selectable` (вибір одного пункту, з `multiple` — кількох), підменю на місці меню з рядком «назад» (`backLabel`), слот `item`, `ariaLabel`; стрілки, Home і End.
 - `TDropdown` — проп `block` (на всю ширину контейнера); стрілки на кнопці переводять фокус у відкрите `TMenu`.
 - `TActionBar` — проп `moreLabel` (`aria-label` кнопки «⋯», за замовчуванням `More`).
-- `TDialogBody` — вміст діалогу з одним рядком кнопок: `size` (`small` 460, `medium` 560, `large` 880 px), `submitText`, `cancelText`, `busy`, `submitDisabled`, `error` (внизу, ліворуч від кнопок), `danger`, `compact`; слоти `default`, `footer`, `start`, `more`. Enter у полі надсилає форму.
+- `TDialogBody` — вміст діалогу з одним рядком кнопок: `size` (`small` 460, `medium` 560, `large` 880 px), `submitText`, `cancelText`, `busy`, `submitDisabled`, `error` (банер `TBanner` внизу, одразу над кнопками), `danger`, `compact`; слоти `default`, `footer`, `start`, `more`. Enter у полі надсилає форму.
 - `TDrawer` — вікно по центру поверх сторінки: `title`, `subtitle`, `width`, `closeLabel`, `closeHint`; слоти `head`, `subtitle`, `default`, `footer`; подія `close`.
 - `TModalBox` — слоти `title-extra` і `header-actions` (у `modalManager.openModal` — компоненти `titleExtra`, `headerActions`); назви кнопок вікна `closeLabel`, `minimizeLabel`, `restoreLabel` (також у `TModalBoxHost`).
 - `TConfirmDialog` — `subject`, `details`, `requireText`, `requireLabel`, `requireHint`, `danger`, `busy`, `error`, слоти `default` і `start`; перші пʼять приймає і `useDialog().confirm`.
