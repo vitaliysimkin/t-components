@@ -56,6 +56,18 @@ describe('TDropdown', () => {
     window.removeEventListener('keydown', outside)
   })
 
+  it('Escape gives the focus back to the trigger after a click on plain content', async () => {
+    const { getByText } = render(TDropdown, {
+      slots: {
+        trigger: ({ triggerProps }: { triggerProps: Record<string, unknown> }) => h('button', triggerProps, 'Open'),
+        default: () => 'Panel',
+      },
+    })
+    await fireEvent.click(getByText('Open'))
+    await fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(document.activeElement).toBe(getByText('Open'))
+  })
+
   it('Escape stays inside when the content closes the dropdown itself', async () => {
     const outside = vi.fn()
     window.addEventListener('keydown', outside)
