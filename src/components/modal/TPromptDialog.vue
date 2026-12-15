@@ -3,6 +3,7 @@ import { ref, useId, type Component } from 'vue'
 import TInput from '../TInput.vue'
 import DialogHeader from './DialogHeader.vue'
 import TDialogBody from './TDialogBody.vue'
+import { keepEnter } from './keepEnter'
 import type { DialogVariant } from './TConfirmDialog.vue'
 
 const props = withDefaults(
@@ -60,11 +61,15 @@ const inputModel = ref(props.inputValue ?? '')
         class="t-prompt-dialog-label"
         :for="contentComponent ? undefined : inputId"
       >{{ inputLabel }}</label>
-      <component
-        :is="contentComponent"
+      <div
         v-if="contentComponent"
-        v-bind="componentProps"
-      />
+        @keydown="keepEnter"
+      >
+        <component
+          :is="contentComponent"
+          v-bind="componentProps"
+        />
+      </div>
       <TInput
         v-else
         :id="inputId"

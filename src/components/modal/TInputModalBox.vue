@@ -7,6 +7,7 @@ import TSwitch from '../TSwitch.vue'
 import TFormField from '../TFormField.vue'
 import TCodeEditor from '../TCodeEditor.vue'
 import TDialogBody from './TDialogBody.vue'
+import { keepEnter } from './keepEnter'
 
 const props = withDefaults(
   defineProps<{
@@ -78,6 +79,7 @@ const setBooleanValue = (code: string, value: boolean) => {
       :key="input.code"
       v-slot="{ id }"
       :label="isSwitch(input) ? undefined : input.label"
+      @keydown="keepEnter"
     >
       <TTextarea
         v-if="input.type === 'textarea'"

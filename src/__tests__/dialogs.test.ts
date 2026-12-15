@@ -25,16 +25,17 @@ describe('TDialogBody', () => {
     await w.trigger('submit')
     await w.setProps({ busy: true })
     await w.trigger('submit')
+    expect(w.findAll('footer button[disabled]')).toHaveLength(2)
     await w.setProps({ busy: false, submitDisabled: true })
     await w.trigger('submit')
     expect(w.emitted('submit')).toHaveLength(1)
     expect(w.get('button[type=submit]').attributes('disabled')).toBeDefined()
   })
 
-  it('the main button is accent, red only with danger; the error is after the content', async () => {
+  it('the main button is accent, red only with danger; the error is in the bottom row', async () => {
     const w = mount(TDialogBody, { props: { ...props, error: 'Failed' }, slots: { default: '<i />' } })
     expect(w.get('button[type=submit]').attributes('variant')).toBe('accent')
-    expect(w.get('.t-dialog-body__content').element.lastElementChild!.textContent).toContain('Failed')
+    expect(w.get('footer [role=alert]').text()).toBe('Failed')
     await w.setProps({ danger: true })
     expect(w.get('button[type=submit]').attributes('variant')).toBe('danger')
   })
@@ -67,6 +68,13 @@ describe('TConfirmDialog', () => {
     expect(onConfirm).toHaveBeenCalledOnce()
   })
 
+  it('the main button is accent for success, red for danger', async () => {
+    const w = mount(TConfirmDialog, { props: { variant: 'success' } })
+    expect(w.get('button[type=submit]').attributes('variant')).toBe('accent')
+    await w.setProps({ variant: 'danger' })
+    expect(w.get('button[type=submit]').attributes('variant')).toBe('danger')
+  })
+
   it('alertMode hides cancel', () => {
     expect(mount(TConfirmDialog, { props: { alertMode: true } }).findAll('button')).toHaveLength(1)
   })
@@ -83,6 +91,7 @@ it('TPromptDialog passes the typed value', async () => {
 it.each(['switch', 'swtich'] as const)('TInputModalBox: type %s is a switch', async (type) => {
   const onSubmit = vi.fn()
   const w = mount(TInputModalBox, { props: { inputs: { code: 'on', label: 'On', type }, onSubmit } })
+  expect(w.get('.t-form-field').text()).toBe('On')
   await w.get('input[type=checkbox]').setValue(true)
   await w.trigger('submit')
   expect(onSubmit).toHaveBeenCalledWith({ on: true })
@@ -96,4 +105,32 @@ it('openModal puts titleExtra and headerActions in the window header', async () 
   expect(document.querySelector('.header-actions b')?.textContent).toBe('act')
   expect(document.querySelector('.close-btn')?.getAttribute('aria-label')).toBe('Закрити')
   w.unmount()
+})
+
+describe('Enter in a field', () => {
+  const enter = (el: Element) => {
+    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    el.dispatchEvent(e)
+    return e.defaultPrevented ? 'kept' : 'submits'
+  }
+  const field = () => h('input')
+  const own = () => h('form', [h('input')])
+
+  it('does nothing in TInputModalBox and in contentComponent, as before', () => {
+    const all = [
+      mount(TInputModalBox, { props: { inputs: { code: 'a', label: 'A', type: 'text' } }, attachTo: document.body }),
+      mount(TConfirmDialog, { props: { contentComponent: field }, attachTo: document.body }),
+      mount(TPromptDialog, { props: { contentComponent: field }, attachTo: document.body }),
+    ]
+    expect(all.map((w) => enter(w.get('input').element))).toEqual(['kept', 'kept', 'kept'])
+  })
+
+  it('submits in TPromptDialog, requireText and a form of the content', () => {
+    const all = [
+      mount(TPromptDialog, { attachTo: document.body }),
+      mount(TConfirmDialog, { props: { requireText: { value: 'x' } }, attachTo: document.body }),
+      mount(TConfirmDialog, { props: { contentComponent: own }, attachTo: document.body }),
+    ]
+    expect(all.map((w) => enter(w.get('input').element))).toEqual(['submits', 'submits', 'submits'])
+  })
 })

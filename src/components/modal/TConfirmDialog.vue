@@ -4,6 +4,7 @@ import TFormField from '../TFormField.vue'
 import TInput from '../TInput.vue'
 import DialogHeader from './DialogHeader.vue'
 import TDialogBody from './TDialogBody.vue'
+import { keepEnter } from './keepEnter'
 
 export type DialogVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 
@@ -34,7 +35,7 @@ const props = withDefaults(
     /** The main button is red, without the icon of `variant="danger"` */
     danger?: boolean
     busy?: boolean
-    /** Error text above the buttons */
+    /** Error text on the left of the buttons */
     error?: string
     /** When true, the cancel button is hidden (alert mode) */
     alertMode?: boolean
@@ -88,11 +89,15 @@ const label = computed(() => {
       :variant="variant"
     />
     <slot>
-      <component
-        :is="contentComponent"
+      <div
         v-if="contentComponent"
-        v-bind="componentProps"
-      />
+        @keydown="keepEnter"
+      >
+        <component
+          :is="contentComponent"
+          v-bind="componentProps"
+        />
+      </div>
       <p
         v-else-if="message || subject"
         class="t-confirm-dialog-message"
