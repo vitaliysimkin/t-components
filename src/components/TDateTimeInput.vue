@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import TInput from './TInput.vue'
+import PickerInput from './PickerInput.vue'
 import TButton from './TButton.vue'
-import TDropdown from './TDropdown.vue'
 import TTimePicker from './TTimePicker.vue'
 import TDatePicker from './TDatePicker.vue'
-import { isRealDate } from './date-utils'
+import { dayText, parseDay, parseTime, snapMinute, timeText } from './date-utils'
 import type { TDatePickerValue } from './TDatePicker.vue'
 
 export interface TDateTimeInputProps {
@@ -16,18 +15,25 @@ export interface TDateTimeInputProps {
   doneLabel?: string
   /** Forwarded to TDatePicker: days for which this returns `true` are not selectable. */
   isDateDisabled?: (date: Date) => boolean
+  /** Forwarded to TDatePicker, from Sunday. */
+  weekdayNames?: string[]
+  /** Forwarded to TDatePicker. */
+  monthNames?: string[]
+  /** Forwarded to TDatePicker. */
+  prevLabel?: string
+  /** Forwarded to TDatePicker. */
+  nextLabel?: string
 }
 
 const props = withDefaults(defineProps<TDateTimeInputProps>(), {
   step: 15,
   editable: false,
-  placeholder: 'ДД.ММ.РРРР ГГ:хх',
-  doneLabel: 'Готово',
+  placeholder: 'DD.MM.YYYY HH:mm',
+  doneLabel: 'Done',
 })
 const emit = defineEmits<{ (e: 'update:modelValue', v: string | null): void }>()
 
-const dropdownRef = ref<InstanceType<typeof TDropdown> | null>(null)
-const isOpen = ref(false)
+const pickerRef = ref<InstanceType<typeof PickerInput> | null>(null)
 const isEditing = ref(false)
 const localText = ref('')
 const pickedDate = ref<Date | null>(null)
@@ -41,7 +47,7 @@ watch(
       const d = new Date(iso)
       pickedDate.value = new Date(d.getFullYear(), d.getMonth(), d.getDate())
       pickedHour.value = d.getHours()
-      pickedMinute.value = snapMinute(d.getMinutes())
+      pickedMinute.value = snapMinute(d.getMinutes(), props.step)
     } else {
       pickedDate.value = null
       pickedHour.value = 9
@@ -52,21 +58,9 @@ watch(
   { immediate: true },
 )
 
-watch(isOpen, (open) => {
-  if (!open) commitText()
-})
-
-function p(n: number) { return String(n).padStart(2, '0') }
-
-function snapMinute(m: number): number {
-  const snapped = Math.round(m / props.step) * props.step
-  return snapped >= 60 ? 0 : snapped
-}
-
 function buildDisplay(): string {
   if (!pickedDate.value) return ''
-  const d = pickedDate.value
-  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(pickedHour.value)}:${p(pickedMinute.value)}`
+  return `${dayText(pickedDate.value)} ${timeText(pickedHour.value, pickedMinute.value)}`
 }
 
 function emitCurrent() {
@@ -99,7 +93,7 @@ function onMinute(m: number) {
 
 function confirm() {
   emitCurrent()
-  dropdownRef.value?.close()
+  pickerRef.value?.close()
 }
 
 function initDate() {
@@ -110,77 +104,47 @@ function initDate() {
   }
 }
 
-function onTriggerClick() {
-  if (props.editable) return
-  if (isOpen.value) {
-    dropdownRef.value?.close()
-  } else {
-    initDate()
-    dropdownRef.value?.open()
-  }
-}
-
-function onFocus() {
-  if (!props.editable) return
-  isEditing.value = true
-  initDate()
-  dropdownRef.value?.open()
-}
-
-function onBlur() {
-  if (!props.editable) return
-  isEditing.value = false
-  if (!isOpen.value) commitText()
-}
-
 function commitText() {
   const trimmed = localText.value.trim()
-  if (!trimmed) { pickedDate.value = null; emit('update:modelValue', null); return }
-  const m = trimmed.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/)
-  if (!m) { localText.value = buildDisplay(); return }
-  const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3])
-  const h = Number(m[4] ?? 0), min = Number(m[5] ?? 0)
-  if (!isRealDate(y, mo, d) || h > 23 || min > 59) {
-    localText.value = buildDisplay()
+  if (!trimmed) {
+    pickedDate.value = null
+    emit('update:modelValue', null)
     return
   }
-  pickedDate.value = new Date(y, mo - 1, d)
-  pickedHour.value = h
-  pickedMinute.value = snapMinute(min)
+  const [dayPart, timePart = '0:00', ...rest] = trimmed.split(/\s+/)
+  const day = parseDay(dayPart!)
+  const time = parseTime(timePart)
+  if (day && time && !rest.length) {
+    pickedDate.value = day
+    pickedHour.value = time.hour
+    pickedMinute.value = snapMinute(time.minute, props.step)
+    emitCurrent()
+  }
   localText.value = buildDisplay()
-  emitCurrent()
 }
 </script>
 
 <template>
-  <TDropdown
-    ref="dropdownRef"
-    v-model:is-open="isOpen"
-    :close-on-panel-click="false"
-    style="display: block; width: 100%;"
+  <PickerInput
+    ref="pickerRef"
+    v-model:text="localText"
+    v-model:editing="isEditing"
+    icon="ticon:calendar-clock"
+    :editable="editable"
+    :placeholder="placeholder"
+    commit-on-close
+    @opening="initDate"
+    @commit="commitText"
   >
-    <template #trigger>
-      <div
-        class="t-datetime-input__trigger"
-        @click="onTriggerClick"
-      >
-        <TInput
-          v-model="localText"
-          :placeholder="placeholder"
-          suffix-icon="ticon:calendar-clock"
-          :readonly="!editable"
-          @focus="onFocus"
-          @blur="onBlur"
-          @keyup.enter="commitText"
-        />
-      </div>
-    </template>
-
     <div class="t-datetime-panel">
       <div class="t-datetime-panel__body">
         <TDatePicker
           :model-value="pickedDate"
           :is-date-disabled="isDateDisabled"
+          :weekday-names="weekdayNames"
+          :month-names="monthNames"
+          :prev-label="prevLabel"
+          :next-label="nextLabel"
           @update:model-value="onDateSelect"
         />
         <TTimePicker
@@ -200,19 +164,11 @@ function commitText() {
         </TButton>
       </div>
     </div>
-  </TDropdown>
+  </PickerInput>
 </template>
 
 <style scoped>
-.t-datetime-input__trigger {
-  width: 100%;
-}
-
 .t-datetime-panel {
-  background: var(--t-color-bg);
-  border: 1px solid var(--t-color-border);
-  border-radius: var(--t-radius-default);
-  box-shadow: var(--t-shadow-2);
   padding: var(--t-space-2);
   display: flex;
   flex-direction: column;

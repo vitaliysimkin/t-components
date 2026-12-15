@@ -8,7 +8,7 @@
       <button
         type="button"
         class="t-date-picker__nav"
-        aria-label="Previous"
+        :aria-label="prevLabel"
         @click="activate(onPrev, $event)"
         @pointerup="activate(onPrev, $event)"
       >
@@ -25,7 +25,7 @@
       <button
         type="button"
         class="t-date-picker__nav"
-        aria-label="Next"
+        :aria-label="nextLabel"
         @click="activate(onNext, $event)"
         @pointerup="activate(onNext, $event)"
       >
@@ -162,6 +162,10 @@ export interface TDatePickerProps {
   monthNames?: string[];
   /** Days for which this returns `true` are not selectable and rendered muted. */
   isDateDisabled?: (date: Date) => boolean;
+  /** Accessible name of the back arrow. */
+  prevLabel?: string;
+  /** Accessible name of the forward arrow. */
+  nextLabel?: string;
 }
 
 export interface TDatePickerEmits {
@@ -170,6 +174,8 @@ export interface TDatePickerEmits {
 
 const props = withDefaults(defineProps<TDatePickerProps>(), {
   mode: 'single',
+  prevLabel: 'Previous',
+  nextLabel: 'Next',
 });
 
 const emit = defineEmits<TDatePickerEmits>();
@@ -541,6 +547,7 @@ const yearGrid = computed(() => {
   width: calc(7 * var(--t-date-picker-cell-size) + 6 * var(--t-date-picker-cell-gap));
   font-family: var(--t-font-ui);
   font-size: var(--t-font-size-default);
+  font-variant-numeric: tabular-nums;
   color: var(--t-color-text);
   user-select: none;
 }
