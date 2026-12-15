@@ -230,6 +230,11 @@ function onKeydown(event: KeyboardEvent) {
   pointer-events: none;
 }
 
+/* Icons keep their size next to a long label or hint, also one from the `item` slot. */
+.t-menu__item > :deep(svg) {
+  flex: none;
+}
+
 .t-menu__label {
   flex: 1;
 }

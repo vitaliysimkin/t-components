@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { compileStyle, parse } from 'vue/compiler-sfc'
 import { fireEvent, render } from '@testing-library/vue'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import TMenu from '../components/TMenu.vue'
 
 const focused = () => (document.activeElement as HTMLElement).dataset.id
@@ -75,5 +77,21 @@ describe('TMenu', () => {
     await key('ArrowLeft')
     expect(focused()).toBe('b')
     expect(emitted().select).toBeUndefined()
+  })
+
+  // The tests run without the styles of the components: this one adds them.
+  it('an icon keeps its size next to a long hint', () => {
+    const file = 'src/components/TMenu.vue'
+    const id = (TMenu as unknown as { __scopeId: string }).__scopeId
+    const source = parse(readFileSync(file, 'utf8')).descriptor.styles[0]!.content
+    const style = document.createElement('style')
+    style.textContent = compileStyle({ source, filename: file, id, scoped: true }).code
+    document.head.append(style)
+    render(TMenu, {
+      props: { items: [{ id: 'a', label: 'A', hint: 'A long reason why the item is off' }] },
+      slots: { item: () => h('svg') },
+    })
+    expect(getComputedStyle(row('a').querySelector('svg')!).flexShrink).toBe('0')
+    style.remove()
   })
 })
