@@ -1,17 +1,42 @@
 <script setup lang="ts">
-import { type Component } from 'vue'
-import TButton from '../TButton.vue'
-import Icon from '../TIcon.vue'
+import { computed, ref, type Component } from 'vue'
+import TFormField from '../TFormField.vue'
+import TInput from '../TInput.vue'
+import DialogHeader from './DialogHeader.vue'
+import TDialogBody from './TDialogBody.vue'
+import { keepEnter } from './keepEnter'
 
 export type DialogVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
+
+/** The text to type before the main button works. */
+export interface TConfirmRequireText {
+  value: string
+  /** Label of the field instead of `requireLabel` */
+  label?: string
+}
 
 const props = withDefaults(
   defineProps<{
     title?: string
     message?: string
+    /** What the action is about (a name, an id): shown after the message */
+    subject?: string
+    /** Small text under the message */
+    details?: string
+    /** The main button works only after this text is typed; the button is red */
+    requireText?: TConfirmRequireText
+    /** Label of the field of `requireText`; `{value}` is the text to type */
+    requireLabel?: string
+    /** Hint under the field of `requireText` */
+    requireHint?: string
     confirmText?: string
     cancelText?: string
     variant?: DialogVariant
+    /** The main button is red, without the icon of `variant="danger"` */
+    danger?: boolean
+    busy?: boolean
+    /** Error text on the left of the buttons */
+    error?: string
     /** When true, the cancel button is hidden (alert mode) */
     alertMode?: boolean
     contentComponent?: Component | null
@@ -20,6 +45,8 @@ const props = withDefaults(
     onCancel?: () => void
   }>(),
   {
+    requireLabel: 'Type {value} to confirm',
+    requireHint: 'This cannot be undone.',
     confirmText: 'OK',
     cancelText: 'Cancel',
     variant: 'neutral',
@@ -29,141 +56,125 @@ const props = withDefaults(
   }
 )
 
-const VARIANT_ICONS: Record<DialogVariant, string> = {
-  neutral: '',
-  info: 'ticon:info',
-  success: 'ticon:check-circle',
-  warning: 'ticon:warning',
-  danger: 'ticon:error',
-}
+defineSlots<{
+  /** Content instead of the message */
+  default?: () => unknown
+  /** Left side of the row of buttons */
+  start?: () => unknown
+}>()
 
-const variantIcon = props.variant !== 'neutral' ? VARIANT_ICONS[props.variant] : ''
-
-const handleConfirm = () => {
-  props.onConfirm?.()
-}
-
-const handleCancel = () => {
-  props.onCancel?.()
-}
+const typed = ref('')
+const locked = computed(() => !!props.requireText && typed.value !== props.requireText.value)
+const label = computed(() => {
+  const [before, ...after] = props.requireLabel.split('{value}')
+  return { before, after: after.join('{value}'), hasValue: after.length > 0 }
+})
 </script>
 
 <template>
-  <div class="t-confirm-dialog">
-    <div class="t-confirm-dialog-body">
+  <TDialogBody
+    class="t-confirm-dialog"
+    compact
+    :submit-text="confirmText"
+    :cancel-text="alertMode ? '' : cancelText"
+    :danger="danger || variant === 'danger' || !!requireText"
+    :busy="busy"
+    :submit-disabled="locked"
+    :error="error"
+    @submit="props.onConfirm?.()"
+    @cancel="props.onCancel?.()"
+  >
+    <DialogHeader
+      :title="title"
+      :variant="variant"
+    />
+    <slot>
       <div
-        v-if="variantIcon || title"
-        class="t-confirm-dialog-header"
-        :class="`t-confirm-dialog-header--${variant}`"
+        v-if="contentComponent"
+        @keydown="keepEnter"
       >
-        <Icon
-          v-if="variantIcon"
-          :icon="variantIcon"
-          class="t-confirm-dialog-icon"
-        />
-        <span
-          v-if="title"
-          class="t-confirm-dialog-title"
-        >{{ title }}</span>
-      </div>
-
-      <div class="t-confirm-dialog-content">
         <component
           :is="contentComponent"
-          v-if="contentComponent"
           v-bind="componentProps"
         />
-        <p
-          v-else-if="message"
-          class="t-confirm-dialog-message"
-        >
-          {{ message }}
-        </p>
       </div>
-    </div>
-
-    <div class="t-confirm-dialog-actions">
-      <TButton
-        v-if="!alertMode"
-        variant="neutral"
-        mode="plain"
-        @click="handleCancel"
+      <p
+        v-else-if="message || subject"
+        class="t-confirm-dialog-message"
       >
-        {{ cancelText }}
-      </TButton>
-      <TButton
-        :variant="variant === 'danger' ? 'danger' : variant === 'success' ? 'success' : 'accent'"
-        @click="handleConfirm"
+        {{ message }}<template v-if="subject">
+          <template v-if="message">
+            —
+          </template><strong class="t-confirm-dialog-value">{{ subject }}</strong>
+        </template>
+      </p>
+    </slot>
+    <p
+      v-if="details"
+      class="t-confirm-dialog-details"
+    >
+      {{ details }}
+    </p>
+    <TFormField
+      v-if="requireText"
+      :label="requireText.label"
+      :hint="requireHint"
+    >
+      <template
+        v-if="!requireText.label"
+        #label="{ for: id }"
       >
-        {{ confirmText }}
-      </TButton>
-    </div>
-  </div>
+        <label
+          class="t-confirm-dialog-label"
+          :for="id"
+        >{{ label.before }}<strong
+          v-if="label.hasValue"
+          class="t-confirm-dialog-value"
+        >{{ requireText.value }}</strong>{{ label.after }}</label>
+      </template>
+      <template #default="{ id, ariaDescribedby }">
+        <TInput
+          :id="id"
+          v-model="typed"
+          class="t-confirm-dialog-value"
+          autocomplete="off"
+          spellcheck="false"
+          :placeholder="requireText.value"
+          :aria-describedby="ariaDescribedby"
+        />
+      </template>
+    </TFormField>
+    <template
+      v-if="$slots.start"
+      #start
+    >
+      <slot name="start" />
+    </template>
+  </TDialogBody>
 </template>
 
 <style scoped>
-.t-confirm-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: var(--t-space-4);
-  padding: var(--t-space-4);
-  min-width: 280px;
-}
-
-.t-confirm-dialog-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--t-space-3);
-}
-
-.t-confirm-dialog-header {
-  display: flex;
-  align-items: center;
-  gap: var(--t-space-2);
-}
-
-.t-confirm-dialog-icon {
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-}
-
-.t-confirm-dialog-header--info .t-confirm-dialog-icon {
-  color: var(--t-color-info);
-}
-
-.t-confirm-dialog-header--success .t-confirm-dialog-icon {
-  color: var(--t-color-success);
-}
-
-.t-confirm-dialog-header--warning .t-confirm-dialog-icon {
-  color: var(--t-color-warning);
-}
-
-.t-confirm-dialog-header--danger .t-confirm-dialog-icon {
-  color: var(--t-color-danger);
-}
-
-.t-confirm-dialog-title {
+.t-confirm-dialog-message {
+  margin: 0;
   font-size: var(--t-font-size-default);
-  font-weight: 600;
+  line-height: 1.5;
+  color: var(--t-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.t-confirm-dialog-details {
+  margin: 0;
+  font-size: var(--t-font-size-small);
+  color: var(--t-color-text-muted);
+}
+
+.t-confirm-dialog-label {
+  font-size: var(--t-font-size-small);
+  line-height: 1.2;
   color: var(--t-color-text);
 }
 
-.t-confirm-dialog-content {
-  /* empty state is fine */
-}
-
-.t-confirm-dialog-message {
-  font-size: var(--t-font-size-default);
-  color: var(--t-color-text-muted);
-  margin: 0;
-  line-height: 1.5;
-}
-
-.t-confirm-dialog-actions {
-  display: flex;
-  gap: var(--t-space-2);
-  justify-content: flex-end;
+.t-confirm-dialog-value {
+  font-family: var(--t-font-mono);
 }
 </style>

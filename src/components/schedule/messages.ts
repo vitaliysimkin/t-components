@@ -67,6 +67,10 @@ export interface TScheduleMessages {
   }
   dayShort: string[]
   dayLong: string[]
+  /** The calendars: the months from January and the names of the two arrows. */
+  monthNames?: string[]
+  previous?: string
+  next?: string
   nth: { 1: string; 2: string; 3: string; 4: string; [-1]: string }
   addSchedule: string
   removeSchedule: string
@@ -211,6 +215,9 @@ export const messagesEn: TScheduleMessages = {
   },
   dayShort: DAY_SHORT_EN,
   dayLong: DAY_LONG_EN,
+  monthNames: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  previous: 'Previous',
+  next: 'Next',
   nth: NTH_EN,
   addSchedule: 'Add schedule',
   removeSchedule: 'Remove schedule',
@@ -329,6 +336,9 @@ export const messagesUk: TScheduleMessages = {
   },
   dayShort: DAY_SHORT_UK,
   dayLong: DAY_LONG_UK,
+  monthNames: ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'],
+  previous: 'Назад',
+  next: 'Далі',
   nth: { 1: 'перший', 2: 'другий', 3: 'третій', 4: 'четвертий', [-1]: 'останній' },
   addSchedule: 'Додати розклад',
   removeSchedule: 'Прибрати розклад',

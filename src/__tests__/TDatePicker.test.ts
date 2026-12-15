@@ -157,4 +157,24 @@ describe('TDatePicker', () => {
     await fireEvent.pointerUp(enabled)
     expect(emitted.length).toBe(1)
   })
+
+  it('texts are English by default and can be passed', async () => {
+    const texts = (c: HTMLElement) => ({
+      arrows: Array.from(c.querySelectorAll('.t-date-picker__nav')).map((b) => b.getAttribute('aria-label')),
+      title: c.querySelector('.t-date-picker__title')?.textContent?.trim(),
+      firstDay: c.querySelector('.t-date-picker__weekday')?.textContent?.trim(),
+    })
+    const modelValue = new Date(2024, 5, 15)
+    expect(texts(render(TDatePicker, { props: { modelValue } }).container as HTMLElement)).toEqual({
+      arrows: ['Previous', 'Next'], title: '2024 Jun', firstDay: 'Mon',
+    })
+    const own = {
+      prevLabel: 'Назад', nextLabel: 'Далі',
+      weekdayNames: ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+      monthNames: ['Січ', 'Лют', 'Бер', 'Кві', 'Тра', 'Чер', 'Лип', 'Сер', 'Вер', 'Жов', 'Лис', 'Гру'],
+    }
+    expect(texts(render(TDatePicker, { props: { modelValue, ...own } }).container as HTMLElement)).toEqual({
+      arrows: ['Назад', 'Далі'], title: '2024 Чер', firstDay: 'Пн',
+    })
+  })
 })

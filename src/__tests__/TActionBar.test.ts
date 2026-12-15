@@ -48,10 +48,17 @@ describe('TActionBar', () => {
     await nextTick()
     const panel = document.body.querySelector('.t-dropdown-panel') as HTMLElement
     const del = [...panel.querySelectorAll('button')].find(b => b.textContent === 'Delete')!
-    expect(del.getAttribute('variant')).toBe('danger')
+    expect(del.classList.contains('is-danger')).toBe(true)
     expect(del.disabled).toBe(true)
     ;([...panel.querySelectorAll('button')].find(b => b.textContent === 'Copy')!).click()
     expect(list[1].action).toHaveBeenCalled()
+  })
+
+  it('moreLabel names the more button, More by default', async () => {
+    const { getByText, rerender } = render(TActionBar, { props: { items: items() } })
+    expect(getByText('⋯').closest('button')!.getAttribute('aria-label')).toBe('More')
+    await rerender({ moreLabel: 'Ще' })
+    expect(getByText('⋯').closest('button')!.getAttribute('aria-label')).toBe('Ще')
   })
 
   it('no more button without the rest', () => {
@@ -90,7 +97,7 @@ describe('TActionBar', () => {
     expect(document.body.querySelector('.t-dropdown-panel')).not.toBeNull()
     expect(queryByText('Copy')).toBeNull()
     expect(getByText('CSV').closest('button')!.disabled).toBe(true)
-    const back = document.body.querySelector('.t-action-bar__back') as HTMLButtonElement
+    const back = document.body.querySelector('.t-menu__back') as HTMLButtonElement
     expect(back.textContent?.trim()).toBe('Export')
     expect(back.getAttribute('aria-label')).toBe('Назад')
     back.click()

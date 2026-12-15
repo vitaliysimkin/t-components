@@ -36,9 +36,30 @@
         <slot name="title">
           {{ label || 'Modal' }}
         </slot>
+        <!-- `touchend.stop`: the dragger cancels it in the header, and then a tap gives no click -->
+        <div
+          v-if="$slots['title-extra']"
+          v-show="!isMinimized"
+          class="header-extra"
+          ignore-drag="true"
+          @touchend.stop
+        >
+          <slot name="title-extra" />
+        </div>
       </div>
       
-      <div class="header-actions">
+      <div
+        class="header-actions"
+        @touchend.stop
+      >
+        <div
+          v-if="$slots['header-actions']"
+          v-show="!isMinimized"
+          class="header-actions"
+          ignore-drag="true"
+        >
+          <slot name="header-actions" />
+        </div>
         <TButton
           v-if="mergedConfig.minimizable !== false && !isMinimized"
           variant="neutral"
@@ -46,6 +67,7 @@
           size="mini"
           icon="system-uicons:scale-contract"
           class="header-btn minimize-btn"
+          :aria-label="minimizeLabel"
           ignore-drag="true"
           @click="handleToggleMinimize"
         />
@@ -57,6 +79,7 @@
           size="mini"
           icon="system-uicons:scale-extend"
           class="header-btn maximize-btn"
+          :aria-label="restoreLabel"
           ignore-drag="true"
           @click="handleToggleMinimize"
         />
@@ -68,6 +91,7 @@
           size="mini"
           icon="ticon:close"
           class="header-btn close-btn"
+          :aria-label="closeLabel"
           ignore-drag="true"
           @click="handleClose"
         />
@@ -127,6 +151,19 @@ const props = defineProps({
   componentProps: {
     type: Object,
     default: () => ({})
+  },
+  /** Names of the window buttons */
+  closeLabel: {
+    type: String,
+    default: 'Close'
+  },
+  minimizeLabel: {
+    type: String,
+    default: 'Minimize'
+  },
+  restoreLabel: {
+    type: String,
+    default: 'Restore'
   }
 })
 
@@ -429,6 +466,15 @@ const combinedStyle = computed<CSSProperties>(() => {
   display: flex;
   gap: var(--t-space-1);
   align-items: center;
+}
+
+.header-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--t-space-2);
+  min-width: 0;
+  font-weight: 400;
+  cursor: default;
 }
 
 .header-btn {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import Button from './TButton.vue'
 
 export interface TLogLine {
@@ -50,6 +50,7 @@ function toEnd() {
   scrollToEnd()
 }
 
+onMounted(scrollToEnd)
 watch(() => [props.lines.length, props.lines[props.lines.length - 1]?.id], () => {
   if (follow.value) scrollToEnd()
 })

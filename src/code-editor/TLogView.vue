@@ -4,6 +4,7 @@ import { EditorView } from '@codemirror/view'
 import TCodeEditor from '../components/TCodeEditor.vue'
 import TInput from '../components/TInput.vue'
 import TButton from '../components/TButton.vue'
+import TToggleButton from '../components/TToggleButton.vue'
 import TCheckbox from '../components/TCheckbox.vue'
 import {
   buildSearchRegExp, filterMatchingLines, findMatches, logViewExtension, setLogFormat, setLogSearch,
@@ -177,23 +178,39 @@ const countLabel = computed(() => {
           clearable
         />
       </span>
-      <TButton
-        v-for="t in [
-          { label: 'Aa', title: caseLabel, on: caseSensitive, toggle: () => (caseSensitive = !caseSensitive) },
-          { label: '.*', title: regexLabel, on: regexMode, toggle: () => (regexMode = !regexMode) },
-          { label: 'ab', title: wordLabel, on: wholeWord, toggle: () => (wholeWord = !wholeWord) },
-        ]"
-        :key="t.label"
-        type="button"
-        mode="plain"
+      <TToggleButton
+        v-model="caseSensitive"
+        :on="{ label: caseLabel }"
+        :off="{ label: caseLabel }"
+        icon-only
         size="small"
-        :variant="t.on ? 'accent' : 'neutral'"
-        :label="t.label"
-        :title="t.title"
-        :aria-label="t.title"
-        :aria-pressed="t.on"
-        @click="t.toggle"
-      />
+        look="surface"
+        accent
+      >
+        Aa
+      </TToggleButton>
+      <TToggleButton
+        v-model="regexMode"
+        :on="{ label: regexLabel }"
+        :off="{ label: regexLabel }"
+        icon-only
+        size="small"
+        look="surface"
+        accent
+      >
+        .*
+      </TToggleButton>
+      <TToggleButton
+        v-model="wholeWord"
+        :on="{ label: wordLabel }"
+        :off="{ label: wordLabel }"
+        icon-only
+        size="small"
+        look="surface"
+        accent
+      >
+        ab
+      </TToggleButton>
       <TButton
         type="button"
         mode="ghost"

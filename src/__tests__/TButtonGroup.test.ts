@@ -91,6 +91,38 @@ describe('TButtonGroup (options mode)', () => {
   })
 })
 
+describe('TButtonGroup: tone and keys', () => {
+  it('tone of an option replaces the group variant', () => {
+    const { getAllByRole } = render(TButtonGroup, {
+      props: { modelValue: 'b', options: [options[0], { ...options[1], tone: 'danger' as const }] },
+    })
+    expect(getAllByRole('button').map((b) => b.getAttribute('variant'))).toEqual(['accent', 'danger'])
+  })
+
+  it('arrows, Home and End move the focus, skip disabled options; single select: the value follows', async () => {
+    const { getAllByRole, emitted } = render(TButtonGroup, {
+      props: { modelValue: 'a', options: [options[0], { value: 'x', label: 'X', disabled: true }, options[1]] },
+    })
+    const [a, , b] = getAllByRole('button')
+    a.focus()
+    for (const [key, to] of [['ArrowRight', b], ['ArrowRight', a], ['ArrowLeft', b], ['Home', a], ['End', b]] as const) {
+      await fireEvent.keyDown(document.activeElement!, { key })
+      expect(document.activeElement).toBe(to)
+    }
+    // The value is controlled and stays "a", so only the moves to "b" emit.
+    expect(emitted('update:modelValue')).toEqual([['b'], ['b'], ['b']])
+  })
+
+  it('arrows in multi select move the focus only', async () => {
+    const { getAllByRole, emitted } = render(TButtonGroup, { props: { modelValue: ['a'], options } })
+    const [a, b] = getAllByRole('button')
+    a.focus()
+    await fireEvent.keyDown(a, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(b)
+    expect(emitted('update:modelValue')).toBeUndefined()
+  })
+})
+
 describe('TButtonGroup (slot mode)', () => {
   it('TButton wrapped in a plain element is not grouped: keeps its mode', async () => {
     const { getByRole } = render({

@@ -9,6 +9,46 @@
 ### Added
 - Експорт `copyText` (копіювання в буфер, `true` — вдалося), `TConfirmDialog` і `TPromptDialog`; обидва діалоги реєструє і плагін.
 - Типи `TStatusTone` (`info`, `success`, `warning`, `danger`) і `TTone` (ще `neutral` і `accent`) — єдині назви тонів. Типи, оголошені у файлах компонентів, експортуються всі.
+- `TDateInput`: проп `format` (`(date: Date) => string`) — вигляд дати в полі; з `editable` дату вводять як `DD.MM.YYYY`.
+- `TDatePicker`: пропи `prevLabel` і `nextLabel` (`aria-label` стрілок); `TDateInput` і `TDateTimeInput` передають їх, `weekdayNames` і `monthNames` у календар.
+- Колірний набір `classic` («Класичний», зелений акцент) у `T_THEMES` і `data-t-theme="classic"`.
+- Токени `--t-font-size-micro` (11px), `--t-font-size-display` (24px), `--t-line-height-reading` (1.6), `--t-field-edge`, `--t-field-edge-hover`.
+- Атрибут `data-t-dirty` на полі або довкола нього: смужка незбереженого значення.
+- Скляні заливки полів, перемикача, segmented-доріжки й випадних списків під `data-t-glass`.
+- `TMenu` — рядки меню для панелі `TDropdown`: `items` (`TMenuItem`: `id`, `label`, `icon`, `dot`, `hint`, `selected`, `disabled`, `danger`, `separator`, `children`), подія `select`, `selectable` (вибір одного пункту, з `multiple` — кількох), підменю на місці меню з рядком «назад» (`backLabel`), слот `item`, `ariaLabel`; стрілки, Home і End.
+- `TDropdown` — проп `block` (на всю ширину контейнера); стрілки на кнопці переводять фокус у відкрите `TMenu`.
+- `TActionBar` — проп `moreLabel` (`aria-label` кнопки «⋯», за замовчуванням `More`).
+- `TDialogBody` — вміст діалогу з одним рядком кнопок: `size` (`small` 460, `medium` 560, `large` 880 px), `submitText`, `cancelText`, `busy`, `submitDisabled`, `error` (внизу, ліворуч від кнопок), `danger`, `compact`; слоти `default`, `footer`, `start`, `more`. Enter у полі надсилає форму.
+- `TDrawer` — вікно по центру поверх сторінки: `title`, `subtitle`, `width`, `closeLabel`, `closeHint`; слоти `head`, `subtitle`, `default`, `footer`; подія `close`.
+- `TModalBox` — слоти `title-extra` і `header-actions` (у `modalManager.openModal` — компоненти `titleExtra`, `headerActions`); назви кнопок вікна `closeLabel`, `minimizeLabel`, `restoreLabel` (також у `TModalBoxHost`).
+- `TConfirmDialog` — `subject`, `details`, `requireText`, `requireLabel`, `requireHint`, `danger`, `busy`, `error`, слоти `default` і `start`; перші пʼять приймає і `useDialog().confirm`.
+- `openInputModal` — `submitLabel`, `cancelLabel`; тип поля `switch` (старе `swtich` працює далі).
+- `TToggleButton`: одна кнопка на два стани; показує іконку й слово поточного стану, підказка каже, що зробить клік.
+- `TLink`: акцентне посилання (`to` або `href`, `external`, `icon`).
+- `TButtonGroup`: `tone` в опції (колір, коли її вибрано); стрілки, Home і End переходять між опціями, в одиночному виборі разом зі значенням.
+- `TRadioGroup` — вибір одного або (`multiple`) кількох значень: `options` (`TRadioOption`: `value`, `label`, `description`, `mark`, `disabled`), `variant` (`list`, `tile`), `ariaLabel`, `disabled`, слот `option`. Стрілки переводять фокус, Space і Enter вибирають; клік по вибраному надсилає те саме значення ще раз.
+- `TInput` — слоти `prefix` і `suffix` (текст і кнопки всередині рамки), проп `iconTone` (колір іконок).
+- `TTextarea` — проп `frameless` (без рамки й тла).
+- `TSwitch` — проп `block` (на всю ширину, підпис і перемикач по краях).
+
+### Changed
+- `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
+- `TDatePicker`: назви днів і місяців типово англійською, а не мовою браузера; свої передають `weekdayNames` і `monthNames`.
+- `TDatePicker`: цифри однакової ширини.
+- Стани полів однакові в `TInput`, `TTextarea` і `TCodeEditor`: рамка з контрастом від 3:1, фокус кільцем 2px зовні поля, вимкнене поле пунктирне й сіре замість прозорого. Поле «лише для читання» без рамки й тла, крім `TSelect`, полів дати й часу та `TCopyField`.
+- `TActionBar` — меню «⋯» малює `TMenu`; клас рядка «назад» `.t-action-bar__back` замінено на `.t-menu__back`.
+- `TConfirmDialog`, `TPromptDialog`, `TInputModalBox` побудовані на `TDialogBody`: головна кнопка акцентна (також для `success`), червона лише для `danger`. Поля `TInputModalBox` — на `TFormField`.
+- `TTabs variant="segmented"` і `TButtonGroup mode="segmented"` мають один вигляд: висота й заокруглення за розміром, вибраний сегмент з акцентним текстом і легким акцентним тлом.
+- `TLogView`: перемикачі пошуку на `TToggleButton`.
+- `TInput`, `TTextarea`: текст помилки того самого розміру, що в `TFormField`.
+- `TCodeEditor`: підпис малює `TFormField`.
+- `TScheduleSentence`: вибір повтору на `TRadioGroup`; кружечки — одна зупинка Tab.
+- `TScheduleSentence`: календарі беруть дні, місяці й назви стрілок із `locale` і `messages` (`monthNames`, `previous`, `next`).
+
+### Fixed
+- `TDropdown` — Escape закриває лише останню відкриту панель і не доходить до діалогу під нею; фокус із панелі повертається на кнопку.
+- `TModalBox`: дотик до кнопок у шапці вікна спрацьовує на сенсорному екрані.
+- `TLogPane` відкривається на останньому рядку.
 
 ## [1.14.0] - 2026-12-11
 

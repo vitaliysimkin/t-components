@@ -37,6 +37,13 @@
         :options="formatOptions"
         label-display="never"
       />
+      <!-- tone: colour of the option when selected -->
+      <TButtonGroup
+        v-model="status"
+        :mode="mode"
+        :options="statusOptions"
+        mandatory
+      />
     </div>
   </div>
 </template>
@@ -52,6 +59,7 @@ const alignment = ref<string | number | null>('center')
 const view = ref<string | number | null>('list')
 const theme = ref<string | number | null>('light')
 const period = ref<string | number | null>('week')
+const status = ref<string | number | null>('off')
 const format = ref<string[]>(['bold', 'underline'])
 
 const alignmentOptions: TButtonGroupOption[] = [
@@ -76,6 +84,11 @@ const periodOptions: TButtonGroupOption[] = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
   { value: 'month', label: 'Month' }
+]
+
+const statusOptions: TButtonGroupOption[] = [
+  { value: 'on', label: 'Active' },
+  { value: 'off', label: 'Disabled', tone: 'danger' }
 ]
 
 const formatOptions: TButtonGroupOption[] = [

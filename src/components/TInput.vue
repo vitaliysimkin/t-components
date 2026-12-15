@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Icon from './TIcon.vue'
-import type { TElementSize } from './types'
+import type { TElementSize, TTone } from './types'
 
 const props = withDefaults(
   defineProps<{
@@ -9,6 +9,8 @@ const props = withDefaults(
     modelValue?: string | number
     prefixIcon?: string
     suffixIcon?: string
+    /** Colour of the prefix and suffix icons */
+    iconTone?: TTone
     clearable?: boolean
     disabled?: boolean
     readonly?: boolean
@@ -28,9 +30,17 @@ const emit = defineEmits<{
   'clear': []
 }>()
 
+defineSlots<{
+  /** Text or buttons inside the frame, before the value */
+  prefix?: () => unknown
+  /** Text or buttons inside the frame, at its end */
+  suffix?: () => unknown
+}>()
+
 const inputRef = ref<HTMLInputElement | null>(null)
 
 const hasError = computed(() => props.error !== false && props.error !== '' && props.error !== undefined)
+const iconStyle = computed(() => (props.iconTone && props.iconTone !== 'neutral' ? { color: `var(--t-color-${props.iconTone})` } : undefined))
 const errorMessage = computed(() => (typeof props.error === 'string' ? props.error : ''))
 
 // The input is only as tall as its line, so a press on the wrapper's free space focuses it.
@@ -61,8 +71,15 @@ const handleClear = () => {
         v-if="prefixIcon"
         :icon="prefixIcon"
         class="t-input-icon t-input-icon--prefix"
+        :style="iconStyle"
         @mousedown.prevent="inputRef?.focus()"
       />
+      <span
+        v-if="$slots.prefix"
+        class="t-input__slot t-input__slot--prefix"
+      >
+        <slot name="prefix" />
+      </span>
       <input
         ref="inputRef"
         class="t-input"
@@ -87,8 +104,15 @@ const handleClear = () => {
         v-if="suffixIcon"
         :icon="suffixIcon"
         class="t-input-icon t-input-icon--suffix"
+        :style="iconStyle"
         @mousedown.prevent="inputRef?.focus()"
       />
+      <span
+        v-if="$slots.suffix"
+        class="t-input__slot t-input__slot--suffix"
+      >
+        <slot name="suffix" />
+      </span>
     </div>
     <div
       v-if="errorMessage"
@@ -242,13 +266,33 @@ const handleClear = () => {
   color: var(--t-color-text);
 }
 
+/* Text and buttons inside the frame */
+.t-input__slot {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--t-space-1);
+  font-size: var(--t-input-font-size);
+  color: var(--t-color-text-muted);
+  white-space: nowrap;
+}
+
+/* A button stands closer to the frame than text. */
+.t-input__slot--prefix:has(> .t-button:first-child) {
+  margin-left: calc(-1 * var(--t-space-2));
+}
+
+.t-input__slot--suffix:has(> .t-button:last-child) {
+  margin-right: calc(-1 * var(--t-space-2));
+}
+
 /* ========================================
    ERROR MESSAGE
    ======================================== */
 .t-input__error {
   color: var(--t-color-danger);
-  font-size: var(--t-font-size-small);
-  line-height: 1.2;
+  font-size: var(--t-font-size-mini);
+  line-height: 1.3;
 }
 
 /* ========================================

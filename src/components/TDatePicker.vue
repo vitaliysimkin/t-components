@@ -8,7 +8,7 @@
       <button
         type="button"
         class="t-date-picker__nav"
-        aria-label="Previous"
+        :aria-label="prevLabel"
         @click="activate(onPrev, $event)"
         @pointerup="activate(onPrev, $event)"
       >
@@ -25,7 +25,7 @@
       <button
         type="button"
         class="t-date-picker__nav"
-        aria-label="Next"
+        :aria-label="nextLabel"
         @click="activate(onNext, $event)"
         @pointerup="activate(onNext, $event)"
       >
@@ -158,10 +158,16 @@ export type TDatePickerValue = Date | TDatePickerRangeValue | null | undefined;
 export interface TDatePickerProps {
   modelValue: TDatePickerValue;
   mode?: TDatePickerMode;
+  /** Short names from Sunday; English by default. */
   weekdayNames?: string[];
+  /** Short names from January; English by default. */
   monthNames?: string[];
   /** Days for which this returns `true` are not selectable and rendered muted. */
   isDateDisabled?: (date: Date) => boolean;
+  /** Accessible name of the back arrow. */
+  prevLabel?: string;
+  /** Accessible name of the forward arrow. */
+  nextLabel?: string;
 }
 
 export interface TDatePickerEmits {
@@ -170,6 +176,8 @@ export interface TDatePickerEmits {
 
 const props = withDefaults(defineProps<TDatePickerProps>(), {
   mode: 'single',
+  prevLabel: 'Previous',
+  nextLabel: 'Next',
 });
 
 const emit = defineEmits<TDatePickerEmits>();
@@ -180,20 +188,20 @@ const showOtherMonths = true;
 const highlightWeekend = true;
 
 // ---------------------------------------------------------------------------
-// Locale names with Intl fallback.
+// Names from outside, English by default.
 // weekdayNames is provided starting from Sunday (index 0), as in the previous
 // implementation. We reorder internally when firstWeekday === 'monday'.
 // ---------------------------------------------------------------------------
 const resolvedWeekdayNamesSunFirst = computed(() => {
   if (props.weekdayNames) return props.weekdayNames;
-  const fmt = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+  const fmt = new Intl.DateTimeFormat('en', { weekday: 'short' });
   // Jan 1, 2023 is a Sunday.
   return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2023, 0, 1 + i)));
 });
 
 const resolvedMonthNames = computed(() => {
   if (props.monthNames) return props.monthNames;
-  const fmt = new Intl.DateTimeFormat(undefined, { month: 'short' });
+  const fmt = new Intl.DateTimeFormat('en', { month: 'short' });
   return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(2023, i, 1)));
 });
 
@@ -541,6 +549,7 @@ const yearGrid = computed(() => {
   width: calc(7 * var(--t-date-picker-cell-size) + 6 * var(--t-date-picker-cell-gap));
   font-family: var(--t-font-ui);
   font-size: var(--t-font-size-default);
+  font-variant-numeric: tabular-nums;
   color: var(--t-color-text);
   user-select: none;
 }

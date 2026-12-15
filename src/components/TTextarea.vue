@@ -14,6 +14,8 @@ const props = withDefaults(
     disabled?: boolean
     readonly?: boolean
     error?: string | boolean
+    /** No frame and no fill: the field fills a card */
+    frameless?: boolean
   }>(),
   {
     size: 'default',
@@ -46,7 +48,7 @@ const errorMessage = computed(() => (typeof props.error === 'string' ? props.err
   >
     <div
       class="t-textarea-field"
-      :class="`size-${props.size}`"
+      :class="[`size-${props.size}`, { 'is-frameless': frameless }]"
     >
       <textarea
         v-bind="fieldAttrs"
@@ -159,8 +161,8 @@ const errorMessage = computed(() => (typeof props.error === 'string' ? props.err
    ======================================== */
 .t-textarea__error {
   color: var(--t-color-danger);
-  font-size: var(--t-font-size-small);
-  line-height: 1.2;
+  font-size: var(--t-font-size-mini);
+  line-height: 1.3;
 }
 
 /* ========================================
@@ -195,5 +197,28 @@ const errorMessage = computed(() => (typeof props.error === 'string' ? props.err
   --t-textarea-height: var(--t-control-h-large);
   --t-textarea-font-size: var(--t-font-size-large);
   --t-textarea-radius: var(--t-radius-large);
+}
+
+/* ========================================
+   FRAMELESS
+   The focus ring is inside the field
+   ======================================== */
+.t-textarea-field.is-frameless {
+  --t-textarea-radius: 0;
+  --t-field-edge: transparent;
+  --t-field-edge-hover: transparent;
+}
+
+.t-textarea-field.is-frameless .t-textarea:not(:disabled) {
+  background-color: transparent;
+}
+
+.t-textarea-field.is-frameless .t-textarea:focus {
+  border-color: transparent;
+  outline-offset: -2px;
+}
+
+.t-textarea-field.is-frameless + .t-textarea__error {
+  padding: 0 var(--t-space-3) var(--t-space-2);
 }
 </style>

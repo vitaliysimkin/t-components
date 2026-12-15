@@ -14,6 +14,8 @@ const props = withDefaults(
     error?: string | boolean
     label?: string
     labelPosition?: TSwitchLabelPosition
+    /** Full width, the label and the switch at the two edges */
+    block?: boolean
   }>(),
   {
     size: 'default',
@@ -50,7 +52,7 @@ const inputAttrs = computed(() => {
     :class="[
       `size-${props.size}`,
       `label-${props.labelPosition}`,
-      { 'is-disabled': props.disabled, 'is-error': hasError },
+      { 'is-block': props.block, 'is-disabled': props.disabled, 'is-error': hasError },
       rootClass
     ]"
     :style="rootStyle as any"
@@ -96,6 +98,16 @@ const inputAttrs = computed(() => {
   gap: var(--t-space-2);
   cursor: pointer;
   user-select: none;
+}
+
+.t-switch.is-block {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.t-switch.is-block .t-switch__control {
+  flex: none;
 }
 
 .t-switch.is-disabled {
