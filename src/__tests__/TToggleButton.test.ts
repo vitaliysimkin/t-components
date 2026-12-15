@@ -39,4 +39,10 @@ describe('TToggleButton', () => {
     await rerender({ modelValue: true, look: 'surface' })
     expect([btn.getAttribute('mode'), btn.getAttribute('variant')]).toEqual(['plain', 'accent'])
   })
+
+  it('disabled: a click changes nothing', async () => {
+    const { getByRole, emitted } = render(TToggleButton, { props: { on, off, disabled: true } })
+    await fireEvent.click(getByRole('button'))
+    expect(emitted('update:modelValue')).toBeUndefined()
+  })
 })

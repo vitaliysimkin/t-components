@@ -94,11 +94,12 @@ const pill = useSlidingIndicator(
   [() => props.modelValue, () => props.options, () => props.labelDisplay, () => props.size, () => props.mode]
 )
 
-// Arrows, Home and End move the focus through the options; Enter and Space select.
+// Arrows, Home and End move the focus through the options; in single select the value follows it.
 function onKeydown(e: KeyboardEvent) {
   if (!props.options || e.ctrlKey || e.metaKey || e.altKey) return
-  const items = [...rootEl.value!.querySelectorAll<HTMLElement>(':scope > .t-button:not(:disabled)')]
-  const i = items.indexOf((e.target as HTMLElement).closest<HTMLElement>('.t-button')!)
+  const buttons = [...rootEl.value!.querySelectorAll<HTMLButtonElement>(':scope > .t-button')]
+  const items = buttons.filter((b) => !b.disabled)
+  const i = items.indexOf((e.target as HTMLElement).closest<HTMLButtonElement>('.t-button')!)
   const last = items.length - 1
   const to = {
     ArrowRight: i === last ? 0 : i + 1,
@@ -110,7 +111,10 @@ function onKeydown(e: KeyboardEvent) {
   }[e.key]
   if (to === undefined || i < 0) return
   e.preventDefault()
-  items[to]?.focus()
+  const next = items[to]!
+  next.focus()
+  const { value } = props.options[buttons.indexOf(next)]!
+  if (!multi.value && !isSelected(value)) handleClick(value)
 }
 
 // Direct DOM-child TButtons drop their own mode, ripple and press shrink (see TButton).
