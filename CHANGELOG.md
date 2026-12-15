@@ -15,11 +15,18 @@
 - Токени `--t-font-size-micro` (11px), `--t-font-size-display` (24px), `--t-line-height-reading` (1.6), `--t-field-edge`, `--t-field-edge-hover`.
 - Атрибут `data-t-dirty` на полі або довкола нього: смужка незбереженого значення.
 - Скляні заливки полів, перемикача, segmented-доріжки й випадних списків під `data-t-glass`.
+- `TMenu` — рядки меню для панелі `TDropdown`: `items` (`TMenuItem`: `id`, `label`, `icon`, `dot`, `hint`, `selected`, `disabled`, `danger`, `separator`, `children`), подія `select`, `selectable` (вибір одного пункту, з `multiple` — кількох), підменю на місці меню з рядком «назад» (`backLabel`), слот `item`, `ariaLabel`; стрілки, Home і End.
+- `TDropdown` — проп `block` (на всю ширину контейнера); стрілки на кнопці переводять фокус у відкрите `TMenu`.
+- `TActionBar` — проп `moreLabel` (`aria-label` кнопки «⋯», за замовчуванням `More`).
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
 - `TDatePicker`: цифри однакової ширини.
 - Стани полів однакові в `TInput`, `TTextarea` і `TCodeEditor`: рамка з контрастом від 3:1, фокус кільцем 2px зовні поля, вимкнене поле пунктирне й сіре замість прозорого. Поле «лише для читання» без рамки й тла, крім `TSelect`, полів дати й часу та `TCopyField`.
+- `TActionBar` — меню «⋯» малює `TMenu`.
+
+### Fixed
+- `TDropdown` — Escape закриває лише останню відкриту панель і не доходить до діалогу під нею; фокус із панелі повертається на кнопку.
 
 ## [1.14.0] - 2026-12-11
 
