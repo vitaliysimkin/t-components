@@ -23,6 +23,9 @@
 - `TModalBox` — слоти `title-extra` і `header-actions` (у `modalManager.openModal` — компоненти `titleExtra`, `headerActions`); назви кнопок вікна `closeLabel`, `minimizeLabel`, `restoreLabel` (також у `TModalBoxHost`).
 - `TConfirmDialog` — `subject`, `details`, `requireText`, `requireLabel`, `requireHint`, `danger`, `busy`, `error`, слоти `default` і `start`; перші пʼять приймає і `useDialog().confirm`.
 - `openInputModal` — `submitLabel`, `cancelLabel`; тип поля `switch` (старе `swtich` працює далі).
+- `TToggleButton`: одна кнопка на два стани; показує іконку й слово поточного стану, підказка каже, що зробить клік.
+- `TLink`: акцентне посилання (`to` або `href`, `external`, `icon`).
+- `TButtonGroup`: `tone` в опції (колір, коли її вибрано); стрілки, Home і End переводять фокус між опціями.
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
@@ -31,10 +34,13 @@
 - Стани полів однакові в `TInput`, `TTextarea` і `TCodeEditor`: рамка з контрастом від 3:1, фокус кільцем 2px зовні поля, вимкнене поле пунктирне й сіре замість прозорого. Поле «лише для читання» без рамки й тла, крім `TSelect`, полів дати й часу та `TCopyField`.
 - `TActionBar` — меню «⋯» малює `TMenu`; клас рядка «назад» `.t-action-bar__back` замінено на `.t-menu__back`.
 - `TConfirmDialog`, `TPromptDialog`, `TInputModalBox` побудовані на `TDialogBody`: головна кнопка акцентна (також для `success`), червона лише для `danger`. Поля `TInputModalBox` — на `TFormField`.
+- `TTabs variant="segmented"` і `TButtonGroup mode="segmented"` мають один вигляд: висота й заокруглення за розміром, вибраний сегмент з акцентним текстом і легким акцентним тлом.
+- `TLogView`: перемикачі пошуку на `TToggleButton`.
 
 ### Fixed
 - `TDropdown` — Escape закриває лише останню відкриту панель і не доходить до діалогу під нею; фокус із панелі повертається на кнопку.
 - `TModalBox`: дотик до кнопок у шапці вікна спрацьовує на сенсорному екрані.
+- `TLogPane` відкривається на останньому рядку.
 
 ## [1.14.0] - 2026-12-11
 

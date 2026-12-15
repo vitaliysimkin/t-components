@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useSlots, watch } from 'vue'
 import { useSlidingIndicator } from '../composables/useSlidingIndicator'
 import Icon from './TIcon.vue'
+import './segmented.css'
 
 export type TTabsVariant = 'underline' | 'pills' | 'segmented'
 export type TTabsSize = 'small' | 'default' | 'medium'
@@ -374,14 +375,27 @@ const hasPanelSlot = (value: TTabValue) =>
 }
 
 /* ========================================
-   VARIANT: SEGMENTED
+   VARIANT: SEGMENTED (the look is in segmented.css)
    ======================================== */
+.t-tabs[variant='segmented'] {
+  --g-h: var(--t-control-h-default);
+  --g-r: var(--t-radius-default);
+  --seg-tone: var(--t-color-accent);
+  --seg-tint: var(--t-color-accent-plain-bg);
+}
+
+.t-tabs[variant='segmented'][size='small'] {
+  --g-h: var(--t-control-h-small);
+  --g-r: var(--t-radius-small);
+}
+
+.t-tabs[variant='segmented'][size='medium'] {
+  --g-h: var(--t-control-h-medium);
+  --g-r: var(--t-radius-medium);
+}
+
 .t-tabs[variant='segmented'] .t-tabs__list {
   display: inline-flex;
-  padding: var(--t-space-1);
-  background: var(--t-color-surface-2);
-  border-radius: var(--t-radius-medium);
-  gap: 2px;
   align-self: flex-start;
 }
 
@@ -391,20 +405,7 @@ const hasPanelSlot = (value: TTabValue) =>
 }
 
 .t-tabs[variant='segmented'] .t-tabs__tab {
-  border-radius: calc(var(--t-radius-medium) - 2px);
-  --t-tabs-tab-py: 0.375rem;
-}
-
-.t-tabs[variant='segmented'][size='small'] .t-tabs__tab { --t-tabs-tab-py: 0.25rem; }
-.t-tabs[variant='segmented'][size='medium'] .t-tabs__tab { --t-tabs-tab-py: 0.5rem; }
-
-.t-tabs[variant='segmented'] .t-tabs__tab:hover:not(.is-disabled):not(.is-active) {
-  color: var(--t-color-text);
-}
-
-.t-tabs[variant='segmented'] .t-tabs__tab.is-active {
-  color: var(--t-color-text);
-  background: var(--t-color-surface);
-  box-shadow: var(--t-shadow-1), 0 0 0 1px var(--t-color-border);
+  justify-content: center;
+  padding: 0 var(--t-space-3);
 }
 </style>
