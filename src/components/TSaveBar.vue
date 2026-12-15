@@ -6,6 +6,8 @@ import TDot from './TDot.vue'
 export interface TSaveBarProps {
   dirty?: boolean
   busy?: boolean
+  /** Only Save is off (a field has an error). */
+  saveDisabled?: boolean
   /** Shown instead of the state text. */
   error?: string
   /** Number of changes in the default text. */
@@ -57,7 +59,7 @@ const text = computed(() => {
         size="small"
         variant="accent"
         :label="saveLabel"
-        :disabled="!dirty || busy"
+        :disabled="!dirty || busy || saveDisabled"
         @click="$emit('save')"
       />
     </div>
