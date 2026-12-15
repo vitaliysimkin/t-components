@@ -362,4 +362,17 @@ describe('TTable', () => {
     await wrapper.setProps({ sort: { key: 'name', direction: 'desc' } })
     expect(ids()).toEqual(['2', '3', '1'])
   })
+
+  it('row actions in the fixed layout: the column is never narrower than the buttons', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 179.4 } as DOMRect)
+    const wrapper = mount(TTable, {
+      props: { columns, rows, rowKey: 'id', resizable: true, widths: { id: 60, name: 120, age: 60 } },
+      slots: { 'row-actions': '<button>Open</button>' },
+    })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('col.t-table__col--actions').attributes('style')).toContain('width: 180px')
+    rect.mockRestore()
+    vi.unstubAllGlobals()
+  })
 })
