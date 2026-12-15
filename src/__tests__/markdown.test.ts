@@ -29,6 +29,35 @@ describe('renderMarkdown', () => {
     expect(renderMarkdown('```\n<b>**x**</b>\n```')).toBe('<pre><code>&lt;b&gt;**x**&lt;/b&gt;</code></pre>')
     expect(renderMarkdown('`**x**` **y**')).toBe('<p><code>**x**</code> <strong>y</strong></p>')
   })
+
+  it('allows only http(s), "/" and "#" links, escapes their address and text', () => {
+    const html = renderMarkdown('[a](data:text/html,x) [b](JAVASCRIPT:x) [c](vbscript:x) [d](/p) [e](#h) [<i>](https://a.b/"onclick="x)')
+    expect(html.match(/<a /g)).toHaveLength(3)
+    expect(html).toContain('[a](data:text/html,x) [b](JAVASCRIPT:x) [c](vbscript:x)')
+    expect(html).toContain('href="https://a.b/&quot;onclick=&quot;x"')
+    expect(html).toContain('>&lt;i&gt;</a>')
+  })
+
+  it('escapes HTML in every block', () => {
+    for (const src of ['# <b>', '- <b>', '> <b>', '| <b> |\n|---|\n| <b> |', '`<b>`', '**<b>**', '```\n<b>']) {
+      expect(renderMarkdown(src), src).not.toContain('<b>')
+    }
+  })
+
+  it('renders headings, quotes, rules, line breaks and inline marks', () => {
+    expect(renderMarkdown('# A\n###### B')).toBe('<h3>A</h3><h6>B</h6>')
+    expect(renderMarkdown('> a\n> - b\n\n---')).toBe('<blockquote><p>a</p><ul><li>b</li></ul></blockquote><hr>')
+    expect(renderMarkdown('a\r\nb *c* ~~d~~ __e__ 2*3*4')).toBe('<p>a<br>b <em>c</em> <del>d</del> <strong>e</strong> 2*3*4</p>')
+  })
+
+  it('keeps "|" of a cell when it is escaped or in code', () => {
+    const html = renderMarkdown('| a |\n|:-:|\n| x \\| `y|z` |')
+    expect(html).toContain('<td style="text-align:center">x | <code>y|z</code></td>')
+  })
+
+  it('joins an indented line to its list item', () => {
+    expect(renderMarkdown('1. a\n   b\n2. c')).toBe('<ol><li>a<br>b</li><li>c</li></ol>')
+  })
 })
 
 describe('TMarkdown', () => {

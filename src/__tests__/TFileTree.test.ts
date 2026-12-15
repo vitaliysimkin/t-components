@@ -110,3 +110,18 @@ describe('TFileTree with nodes', () => {
     expect(container.querySelector('.t-file-tree__vpath')!.textContent).toBe('Whole change')
   })
 })
+
+describe('TFileTree rows through TTree', () => {
+  it('the keyboard moves between the rows and closes a folder', async () => {
+    const { getAllByRole, emitted } = render(TFileTree, { props: { paths, modelValue: 'src/a.ts' } })
+    const rows = getAllByRole('treeitem')
+    expect(rows.map((r) => [r.tagName, r.getAttribute('aria-level'), r.getAttribute('aria-selected')])).toContainEqual(['BUTTON', '2', 'true'])
+    rows[0]!.focus()
+    await fireEvent.keyDown(rows[0]!, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(rows[1])
+    await fireEvent.keyDown(rows[1]!, { key: 'ArrowLeft' })
+    await fireEvent.keyDown(rows[0]!, { key: 'ArrowLeft' })
+    expect(emitted()['update:closed']).toEqual([[['logs/2026/09']]])
+    expect(getAllByRole('treeitem')).toHaveLength(4)
+  })
+})

@@ -52,6 +52,13 @@
 - `TSubList` — список у картці на `TTable`: `rows`, `rowKey`, `columns`, `to`, `limit`, `emptyText`, `moreLabel`, слоти `lead` і `cell-<key>`.
 - `TTable` і `TDataTable` — пропи `cards` (картки на телефоні, слот `card`), `wrap` (рядки переносяться у вузькому місці), `clickable`, `frameless`, `rowActions` зі слотом `row-actions`, `truncate` у колонці; тексти `loadingText`, `emptyText`, `selectAllLabel`, `deselectAllLabel`, `selectRowLabel`, `pagesLabel`, `ofText`.
 - `compareValues(a, b, direction?)` — порівняння, яким сортують таблиці.
+- `formatValue`: один формат чисел, грошей, розміру й тривалості (`number`, `money`, `bytes`, `duration`; `locale`, `digits`); без значення «—».
+- `TCopyButton`: кнопка копіювання (іконка або напис; `value` або `getValue`, зокрема з promise); 1,5 с показує позначку «Copied» і повідомляє її читачам екрана.
+- `THighlight`: підсвічує знайдені слова в тексті одним кольором.
+- `useScrollFade`, `attachScrollFade`, `vScrollFade`: згасання краю прокрутки, за яким є ще вміст.
+- `TImageThumbs`: мініатюри зображень двох розмірів, з посиланням і кнопкою «прибрати».
+- `TMessageThread`: розмова бульбашками з автором, часом і стороною; вміст у слотах `body`, `footer`, `author`.
+- `TTree`: прапорці (`selectable="checkbox"`, `v-model:checkedKeys`, `isDisabled`; стан батька з дітей), слот `row` у кінці рядка, клавіатура (стрілки, Home, End, пробіл, Enter), `expandLabel` і `collapseLabel`.
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
@@ -72,6 +79,8 @@
 - `TTable` — прапорці малює `TCheckbox`, цифри однакової ширини, завантаження — скелет `TSkeleton` (`loadingText` — його назва для читача екрана; слот `loading` працює як раніше).
 - `TDataTable` — помилка з кнопкою повтору на `TEmpty`.
 - `TTable`, `TDataTable` — сортування на клієнті ставить порожні значення в кінець в обох напрямках.
+- `TCopyField` і `TCopyChip` показують ту саму позначку «скопійовано», що й `TCopyButton`.
+- `TFileTree` малює рядки через `TTree`: у порядку Tab один рядок, між рядками ведуть стрілки; кнопка смуги на `TToggleButton`.
 
 ### Fixed
 - `TDropdown` — Escape закриває лише останню відкриту панель і не доходить до діалогу під нею; фокус із панелі повертається на кнопку.

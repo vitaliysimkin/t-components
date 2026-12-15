@@ -178,6 +178,14 @@ color: color-mix(in srgb, var(--t-color-success) 78%, var(--t-color-text));
 
 **Заголовок розділу (`TSectionTitle`):** `block` — h2, `part` — h3, `label` — mini, muted.
 
+**Числа:** числа, гроші, розміри й тривалості пише `formatValue`; без значення — «—».
+
+**Копіювання:** `TCopyButton`, `TCopyField` або `TCopyChip` — та сама галочка й «Copied» на 1,5 с.
+
+**Знайдене слово:** `THighlight`, один колір скрізь.
+
+**Дерево (`TTree`):** у порядку Tab один рядок, між рядками ведуть стрілки. JSON показує `TTree` зі згорнутим коренем.
+
 ---
 
 ## 7. Як додати новий компонент узгоджено

@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
 import Input from './TInput.vue'
-import Button from './TButton.vue'
-import { copyText } from './clipboard'
+import CopyButton from './TCopyButton.vue'
 
 export interface TCopyFieldProps {
   value: string
@@ -10,7 +8,7 @@ export interface TCopyFieldProps {
   copiedLabel?: string
 }
 
-const props = withDefaults(defineProps<TCopyFieldProps>(), {
+withDefaults(defineProps<TCopyFieldProps>(), {
   copyLabel: 'Copy',
   copiedLabel: 'Copied',
 })
@@ -19,22 +17,6 @@ const emit = defineEmits<{
   'copy': [value: string]
   'copy-error': [value: string]
 }>()
-
-const copied = ref(false)
-let timer: ReturnType<typeof setTimeout> | undefined
-
-onBeforeUnmount(() => clearTimeout(timer))
-
-async function copy() {
-  if (await copyText(props.value)) {
-    copied.value = true
-    clearTimeout(timer)
-    timer = setTimeout(() => (copied.value = false), 1500)
-    emit('copy', props.value)
-  } else {
-    emit('copy-error', props.value)
-  }
-}
 </script>
 
 <template>
@@ -46,13 +28,13 @@ async function copy() {
       readonly
       size="small"
     />
-    <Button
-      type="button"
+    <CopyButton
       size="small"
-      :variant="copied ? 'success' : 'neutral'"
-      :icon="copied ? 'ticon:check' : 'ticon:copy'"
-      :label="copied ? copiedLabel : copyLabel"
-      @click="copy"
+      :value="value"
+      :label="copyLabel"
+      :copied-label="copiedLabel"
+      @copy="emit('copy', $event)"
+      @copy-error="emit('copy-error', $event)"
     />
   </div>
 </template>
