@@ -26,7 +26,7 @@
 - `TToggleButton`: одна кнопка на два стани; показує іконку й слово поточного стану, підказка каже, що зробить клік.
 - `TLink`: акцентне посилання (`to` або `href`, `external`, `icon`).
 - `TButtonGroup`: `tone` в опції (колір, коли її вибрано); стрілки, Home і End переходять між опціями, в одиночному виборі разом зі значенням.
-- `TRadioGroup` — вибір одного або (`multiple`) кількох значень: `options` (`TRadioOption`: `value`, `label`, `description`, `mark`, `disabled`), `variant` (`list`, `tile`), `ariaLabel`, `disabled`, слот `option`. Вибір одного: стрілки, Home і End змінюють значення; у `TFormField` без `ariaLabel` бере його підпис і помилку; клік по вибраному надсилає те саме значення ще раз.
+- `TRadioGroup` — вибір одного або (`multiple`) кількох значень: `options` (`TRadioOption`: `value`, `label`, `description`, `mark`, `disabled`), `variant` (`list`, `tile`), `ariaLabel`, `disabled`, слот `option`. Вибір одного: стрілки, Home і End змінюють значення, з `manual` лише переводять фокус (вибирають Space, Enter і клік); у `TFormField` без `ariaLabel` бере його підпис і помилку; клік по вибраному надсилає те саме значення ще раз.
 - `TInput` — слоти `prefix` і `suffix` (текст і кнопки всередині рамки), проп `iconTone` (колір іконок).
 - `TTextarea` — проп `frameless` (без рамки й тла).
 - `TSwitch` — проп `block` (на всю ширину, підпис і перемикач по краях).
@@ -60,7 +60,7 @@
 - `TLogView`: перемикачі пошуку на `TToggleButton`.
 - `TInput`, `TTextarea`: текст помилки того самого розміру, що в `TFormField`.
 - `TCodeEditor`: підпис малює `TFormField`.
-- `TScheduleSentence`: вибір повтору на `TRadioGroup`; кружечки — одна зупинка Tab, стрілки вибирають; після переходу на «Щотижня» і назад вікно лишається відкритим.
+- `TScheduleSentence`: вибір повтору на `TRadioGroup`; кружечки — одна зупинка Tab, стрілки, Home і End переводять фокус, вибирають Space, Enter і клік.
 - `TScheduleSentence`: календарі беруть дні, місяці й назви стрілок із `locale` і `messages` (`monthNames`, `previous`, `next`).
 - `TSidebar`: типові тексти `toggleLabel` англійською (`Expand`, `Collapse`, `Pin`); застосунки без платформи мають передати свої.
 - `TSidebar`: шпилька на `TToggleButton`.

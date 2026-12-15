@@ -22,6 +22,8 @@ export interface TRadioGroupProps<V, M> {
   multiple?: boolean & M
   variant?: 'list' | 'tile'
   ariaLabel?: string
+  /** Single choice: the arrows, Home and End only move the focus; Space, Enter and a click choose */
+  manual?: boolean
   disabled?: boolean
 }
 
@@ -51,7 +53,7 @@ function pick(o: TRadioOption<V>) {
   emit('update:modelValue', next as M extends true ? V[] : V)
 }
 
-// Radios are one Tab stop; the arrows, Home and End choose, like in native radios.
+// Radios are one Tab stop; the arrows, Home and End choose, like in native radios, unless `manual`.
 const focused = ref(-1)
 const tabStop = computed(() => {
   if (props.options[focused.value]) return focused.value
@@ -78,7 +80,7 @@ function onKeydown(e: KeyboardEvent) {
   const next = items[to]!
   next.focus()
   const option = props.options[buttons.indexOf(next)]!
-  if (!isOn(option)) pick(option)
+  if (!props.manual && !isOn(option)) pick(option)
 }
 </script>
 
