@@ -25,7 +25,7 @@
 - `openInputModal` — `submitLabel`, `cancelLabel`; тип поля `switch` (старе `swtich` працює далі).
 - `TToggleButton`: одна кнопка на два стани; показує іконку й слово поточного стану, підказка каже, що зробить клік.
 - `TLink`: акцентне посилання (`to` або `href`, `external`, `icon`).
-- `TButtonGroup`: `tone` в опції (колір, коли її вибрано); стрілки, Home і End переводять фокус між опціями.
+- `TButtonGroup`: `tone` в опції (колір, коли її вибрано); стрілки, Home і End переходять між опціями, в одиночному виборі разом зі значенням.
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
