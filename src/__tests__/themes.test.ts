@@ -6,6 +6,10 @@ const css = readFileSync('src/styles/theme.css', 'utf8')
 const palette = readFileSync('src/styles/colors.css', 'utf8')
 
 describe('colour sets', () => {
+  it('the ids are unique', () => {
+    expect(new Set(T_THEMES.map((t) => t.id)).size).toBe(T_THEMES.length)
+  })
+
   it('every set has its light and dark block', () => {
     for (const { id } of T_THEMES)
       for (const mode of ['light', 'dark'])
