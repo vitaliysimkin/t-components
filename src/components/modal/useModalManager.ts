@@ -185,4 +185,5 @@ export function useModalManager() {
 }
 
 // Глобальний екземпляр
-export const modalManager = useModalManager()
+// PURE: a bundle that does not use it leaves it out, with the dialogs it imports.
+export const modalManager = /* @__PURE__ */ useModalManager()

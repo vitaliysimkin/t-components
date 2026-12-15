@@ -38,15 +38,14 @@ export function optionRow(option: TOption, value: OptionValue, label: string, se
 
 type Mark = Pick<OptionRow, 'label' | 'icon' | 'dot' | 'avatar' | 'avatarColor'>
 
-/** The face of the person, the dot of the state or the icon before the label. */
-export const OptionMark = ({ row }: { row: Mark }) => {
+/** The face of the person, the dot of the state or the icon before the label. PURE: left out of a bundle without the lists. */
+export const OptionMark = /* @__PURE__ */ Object.assign(({ row }: { row: Mark }) => {
   if (row.avatar !== undefined || row.avatarColor) {
     return h(TAvatar, { size: 'small', name: row.label, src: row.avatar || undefined, color: row.avatarColor })
   }
   if (row.dot) return h(TDot, { tone: row.dot })
   return row.icon ? h(TIcon, { icon: row.icon, class: 't-select__icon' }) : null
-}
-OptionMark.props = ['row']
+}, { props: ['row'] })
 
 /** The text of several chosen values: the labels, from three on their number. */
 export const summaryText = (labels: string[], summary: (count: number) => string) =>
