@@ -536,6 +536,10 @@ function handleMouseEnter(index: number) {
   background-color: var(--t-color-hover);
 }
 
+.t-select__item--selected.t-select__item--active {
+  background-color: var(--t-color-accent-plain-bg);
+}
+
 .t-select__state {
   padding: var(--t-space-2) var(--t-space-4);
   color: var(--t-color-text-muted);

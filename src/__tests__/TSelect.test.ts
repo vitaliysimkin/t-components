@@ -74,6 +74,12 @@ describe('TSelect', () => {
     expect(items[0].classList.contains('t-select__item--selected')).toBe(true)
   })
 
+  it('the chosen option is selected and active when the list opens', async () => {
+    const { container } = render(TSelect, { props: { options: ['a', 'b'], modelValue: 'b' } })
+    await openSelect(container)
+    expect(document.querySelectorAll('.t-select__item')[1].className).toContain('t-select__item--selected t-select__item--active')
+  })
+
   it('option scoped slot renders custom content and receives correct slot props', async () => {
     const options = [
       { value: 'a', label: 'Alpha' },
