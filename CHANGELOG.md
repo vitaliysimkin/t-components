@@ -28,7 +28,7 @@
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
 - `TDatePicker`: цифри однакової ширини.
 - Стани полів однакові в `TInput`, `TTextarea` і `TCodeEditor`: рамка з контрастом від 3:1, фокус кільцем 2px зовні поля, вимкнене поле пунктирне й сіре замість прозорого. Поле «лише для читання» без рамки й тла, крім `TSelect`, полів дати й часу та `TCopyField`.
-- `TActionBar` — меню «⋯» малює `TMenu`.
+- `TActionBar` — меню «⋯» малює `TMenu`; клас рядка «назад» `.t-action-bar__back` замінено на `.t-menu__back`.
 - `TConfirmDialog`, `TPromptDialog`, `TInputModalBox` побудовані на `TDialogBody`: головна кнопка акцентна (також для `success`), червона лише для `danger`; Enter у полі підтверджує. Поля `TInputModalBox` — на `TFormField`.
 
 ### Fixed

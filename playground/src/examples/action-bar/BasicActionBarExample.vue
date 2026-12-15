@@ -24,6 +24,7 @@ const items = [
   <TActionBar
     :items="items"
     :compact="compact"
+    more-label="More actions"
   >
     <span>Last: {{ last || '—' }}</span>
   </TActionBar>

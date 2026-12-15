@@ -48,7 +48,7 @@ export interface TDropdownProps {
   zIndex?: number
   /** Card look on the panel itself: surface background, border, radius, shadow (not clipped by overflow) */
   card?: boolean
-  /** The trigger takes the whole width of its container */
+  /** The dropdown and its trigger take the whole width of the container */
   block?: boolean
 }
 
@@ -303,7 +303,9 @@ const escape = (event: KeyboardEvent) => {
   event.preventDefault()
   event.stopImmediatePropagation()
   if (!isOpen.value) return
-  if (panelRef.value?.contains(document.activeElement)) {
+  // A click on plain content of the panel leaves the focus on <body>.
+  const active = document.activeElement
+  if (panelRef.value?.contains(active) || (active === document.body && props.trigger !== 'hover')) {
     triggerRef.value?.querySelector<HTMLElement>('button, input, a[href], [tabindex]')?.focus()
   }
   close()
@@ -405,6 +407,10 @@ defineExpose({
 
 .t-dropdown.is-block {
   display: block;
+  width: 100%;
+}
+
+.t-dropdown.is-block > :slotted(*) {
   width: 100%;
 }
 
