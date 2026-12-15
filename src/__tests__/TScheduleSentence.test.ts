@@ -579,6 +579,24 @@ describe('TScheduleSentence', () => {
       expect(document.activeElement).toBe(last)
     })
 
+    it('arrows choose the repeat and the focus follows the options to the popover of the days and back', async () => {
+      const model = ref<TScheduleValue | null>(weekdays())
+      render(() => h(TScheduleSentence, { modelValue: model.value, 'onUpdate:modelValue': (v: TScheduleValue | null) => { model.value = v } }))
+      await openToken('repeat:0')
+      await frame()
+      const press = async () => {
+        vi.setSystemTime(Date.now() + 10)
+        await fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+        for (let k = 0; k < 6; k++) await frame()
+        return [document.activeElement!.getAttribute('role'), document.activeElement!.textContent!.trim()]
+      }
+      expect(await press()).toEqual(['radio', 'Every week'])
+      expect(document.activeElement!.closest('.t-sched__pop')!.getAttribute('aria-label')).toBe('Days')
+      expect(await press()).toEqual(['radio', 'Every N weeks'])
+      expect(await press()).toEqual(['radio', 'Every month'])
+      expect(model.value!.rules[0]!.repeat).toBe('month')
+    })
+
     it('time zone: combobox + listbox, arrows move the active option', async () => {
       const { last } = mount({ timeZones: ['UTC', 'Europe/London', KYIV] })
       const p = await openToken('timeZone')
