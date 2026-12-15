@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-15
+
 ### Added
 - Експорт `copyText` (копіювання в буфер, `true` — вдалося), `TConfirmDialog` і `TPromptDialog`; обидва діалоги реєструє і плагін.
 - Типи `TStatusTone` (`info`, `success`, `warning`, `danger`) і `TTone` (ще `neutral` і `accent`) — єдині назви тонів. Типи, оголошені у файлах компонентів, експортуються всі.
