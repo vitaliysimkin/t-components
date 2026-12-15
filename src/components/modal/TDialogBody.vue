@@ -122,7 +122,6 @@ const onSubmit = (e: Event) => {
   margin: 0;
   /* The window fits its content (90vw at most, with its border), so the least width sets the width. */
   min-width: min(var(--t-dialog-width), calc(90vw - 2px));
-  min-height: 100%;
 }
 
 .t-dialog-body--small { --t-dialog-width: 460px; }
@@ -131,7 +130,9 @@ const onSubmit = (e: Event) => {
 .t-dialog-body--compact { --t-dialog-width: 280px; }
 
 .t-dialog-body__content {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: var(--t-space-3);
@@ -144,12 +145,9 @@ const onSubmit = (e: Event) => {
   overflow-wrap: anywhere;
 }
 
-/* Stays at the bottom while the content scrolls under it. */
+/* The bottom has no fill, so it looks like the window or the card it lies on, glass too: the content never goes under it. */
 .t-dialog-body__bottom {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  background: var(--t-color-surface);
+  flex: none;
 }
 
 .t-dialog-body__footer {
@@ -178,8 +176,36 @@ const onSubmit = (e: Event) => {
   border-top: 0;
 }
 
-/* The space over the banner belongs to the fixed part, so the scrolled content does not touch it. */
+/* The space over the banner belongs to the bottom, so the scrolled content does not touch it. */
 .t-dialog-body.has-error .t-dialog-body__content {
   padding-bottom: var(--t-space-1);
+}
+</style>
+
+<style>
+/* In a window only the content scrolls, the bottom stays in view. The body may be the root of the window content or lie one level deeper. */
+.modal-box > .modal-box-content:has(> .t-dialog-body, > * > .t-dialog-body),
+.t-drawer > .t-drawer__body:has(> .t-dialog-body, > * > .t-dialog-body),
+.modal-box > .modal-box-content > :has(> .t-dialog-body),
+.t-drawer > .t-drawer__body > :has(> .t-dialog-body) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-box > .modal-box-content > :has(> .t-dialog-body),
+.modal-box > .modal-box-content > .t-dialog-body,
+.modal-box > .modal-box-content > * > .t-dialog-body,
+.t-drawer > .t-drawer__body > :has(> .t-dialog-body),
+.t-drawer > .t-drawer__body > .t-dialog-body,
+.t-drawer > .t-drawer__body > * > .t-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The content scrolls, its parts keep their height (a list with its own scroll would shrink to nothing). */
+:where(.t-dialog-body__content) > :where(*) {
+  flex-shrink: 0;
 }
 </style>
