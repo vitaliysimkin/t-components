@@ -1092,8 +1092,8 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                           @update:model-value="setEndMode"
                         />
                         <TDatePicker
-                          v-bind="calendarTexts"
                           v-if="'until' in value.end"
+                          v-bind="calendarTexts"
                           :model-value="isoToDate(value.end.until)"
                           @update:model-value="setEndDate"
                         />

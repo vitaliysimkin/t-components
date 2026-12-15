@@ -562,6 +562,8 @@ describe('TScheduleSentence', () => {
       mount()
       const p = await openToken('repeat:0')
       await frame()
+      // Vue skips a bubbling event of the same millisecond in which the listener was attached.
+      vi.setSystemTime(Date.now() + 10)
       // The radios are one Tab stop.
       const radio = p.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')!
       expect(p.querySelectorAll('[role="radio"][tabindex="0"]')).toHaveLength(1)

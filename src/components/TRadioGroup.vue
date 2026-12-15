@@ -197,7 +197,7 @@ function onKeydown(e: KeyboardEvent) {
 .t-radio-group__mark.has-text {
   width: 1.25rem;
   height: 1.25rem;
-  margin-top: calc((1lh - 1.25rem) / 2);
+  margin-top: 0;
   font-size: var(--t-font-size-micro);
   font-weight: var(--t-font-weight-semibold);
   line-height: 1;
