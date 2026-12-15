@@ -11,7 +11,7 @@
 - Типи `TStatusTone` (`info`, `success`, `warning`, `danger`) і `TTone` (ще `neutral` і `accent`) — єдині назви тонів. Типи, оголошені у файлах компонентів, експортуються всі.
 - `TDateInput`: проп `format` (`(date: Date) => string`) — вигляд дати в полі; з `editable` дату вводять як `DD.MM.YYYY`.
 - `TDatePicker`: пропи `prevLabel` і `nextLabel` (`aria-label` стрілок); `TDateInput` і `TDateTimeInput` передають їх, `weekdayNames` і `monthNames` у календар.
-- Колірний набір `classic` («Класичний», зелений акцент) у `T_THEMES` і `data-t-theme="classic"`.
+- Колірний набір `classic` («Класичний», зелений акцент) у `T_THEMES` і `data-t-theme="classic"`. Зі старою платформою (t-platform 3.x до оновлення) збережений теракотовий `classic` стає зеленим, а у списку стилів адміністратора ця назва стоїть двічі; з новою платформою повтору немає.
 - Токени `--t-font-size-micro` (11px), `--t-font-size-display` (24px), `--t-line-height-reading` (1.6), `--t-field-edge`, `--t-field-edge-hover`.
 - Атрибут `data-t-dirty` на полі або довкола нього: смужка незбереженого значення.
 - Скляні заливки полів, перемикача, segmented-доріжки й випадних списків під `data-t-glass`.
