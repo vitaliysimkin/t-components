@@ -115,7 +115,13 @@ const groupBySlug: Record<string, (typeof groupOrder)[number]> = {
   icons: 'Data', tooltip: 'Data', 'code-editor': 'Data', 'diff-editor': 'Data',
   sidebar: 'Navigation', 'bottom-nav': 'Navigation', tabs: 'Navigation', 'split-pane': 'Navigation',
   modal: 'Feedback', dialog: 'Feedback', notifications: 'Feedback', loading: 'Feedback',
-  'collapse-transition': 'Feedback'
+  'collapse-transition': 'Feedback',
+  'toggle-button': 'Actions', link: 'Actions', menu: 'Actions', 'copy-button': 'Actions',
+  'radio-group': 'Forms', 'filter-pill': 'Forms', 'period-pill': 'Forms', 'entity-picker': 'Forms', 'save-bar': 'Forms',
+  dot: 'Data', 'description-list': 'Data', stat: 'Data', meter: 'Data', steps: 'Data', 'section-title': 'Data',
+  'sub-list': 'Data', highlight: 'Data', 'image-thumbs': 'Data', 'message-thread': 'Data', format: 'Data',
+  pager: 'Navigation', 'nav-list': 'Navigation',
+  'dialog-body': 'Feedback', drawer: 'Feedback', skeleton: 'Feedback', banner: 'Feedback', 'scroll-fade': 'Feedback'
 }
 
 const menuItems = computed(() => {

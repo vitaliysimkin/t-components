@@ -20,3 +20,9 @@ export interface TFormFieldProps {
 
 // Base option type for TSelect and similar choosers.
 export type TOption = string | number | Record<string, unknown>
+
+/** Tone of a state, the same names in every component (TBanner, TNotifications, TDot, …). */
+export type TStatusTone = 'info' | 'success' | 'warning' | 'danger'
+
+/** Tone of a mark (TTag, TDot, …): the states plus the plain and the accent one. */
+export type TTone = 'neutral' | 'accent' | TStatusTone

@@ -45,6 +45,34 @@ import TBreadcrumbs from './TBreadcrumbs.vue'
 import TMetaStrip from './TMetaStrip.vue'
 import TActionBar from './TActionBar.vue'
 import TAppBar from './TAppBar.vue'
+import TConfirmDialog from './modal/TConfirmDialog.vue'
+import TPromptDialog from './modal/TPromptDialog.vue'
+import TToggleButton from './TToggleButton.vue'
+import TLink from './TLink.vue'
+import TRadioGroup from './TRadioGroup.vue'
+import TFilterPill from './TFilterPill.vue'
+import TPeriodPill from './TPeriodPill.vue'
+import TEntityPicker from './TEntityPicker.vue'
+import TMenu from './TMenu.vue'
+import TDialogBody from './modal/TDialogBody.vue'
+import TDrawer from './TDrawer.vue'
+import TAvatarGroup from './TAvatarGroup.vue'
+import TDot from './TDot.vue'
+import TSkeleton from './TSkeleton.vue'
+import TBanner from './TBanner.vue'
+import TDescriptionList from './TDescriptionList.vue'
+import TStat from './TStat.vue'
+import TMeter from './TMeter.vue'
+import TSteps from './TSteps.vue'
+import TSectionTitle from './TSectionTitle.vue'
+import TSaveBar from './TSaveBar.vue'
+import TPager from './TPager.vue'
+import TSubList from './TSubList.vue'
+import TNavList from './TNavList.vue'
+import TCopyButton from './TCopyButton.vue'
+import THighlight from './THighlight.vue'
+import TImageThumbs from './TImageThumbs.vue'
+import TMessageThread from './TMessageThread.vue'
 
 export {
   TIcon,
@@ -93,6 +121,34 @@ export {
   TActionBar,
   TAppBar,
   TFileTree,
+  TConfirmDialog,
+  TPromptDialog,
+  TToggleButton,
+  TLink,
+  TRadioGroup,
+  TFilterPill,
+  TPeriodPill,
+  TEntityPicker,
+  TMenu,
+  TDialogBody,
+  TDrawer,
+  TAvatarGroup,
+  TDot,
+  TSkeleton,
+  TBanner,
+  TDescriptionList,
+  TStat,
+  TMeter,
+  TSteps,
+  TSectionTitle,
+  TSaveBar,
+  TPager,
+  TSubList,
+  TNavList,
+  TCopyButton,
+  THighlight,
+  TImageThumbs,
+  TMessageThread,
 }
 
 // Plugin registration source of truth. Types are intentionally erased to
@@ -146,4 +202,32 @@ export const componentRegistry: Record<string, Component> = {
   TActionBar,
   TAppBar,
   TFileTree,
+  TConfirmDialog,
+  TPromptDialog,
+  TToggleButton,
+  TLink,
+  TRadioGroup,
+  TFilterPill,
+  TPeriodPill,
+  TEntityPicker,
+  TMenu,
+  TDialogBody,
+  TDrawer,
+  TAvatarGroup,
+  TDot,
+  TSkeleton,
+  TBanner,
+  TDescriptionList,
+  TStat,
+  TMeter,
+  TSteps,
+  TSectionTitle,
+  TSaveBar,
+  TPager,
+  TSubList,
+  TNavList,
+  TCopyButton,
+  THighlight,
+  TImageThumbs,
+  TMessageThread,
 }

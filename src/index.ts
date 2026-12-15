@@ -17,7 +17,7 @@ export type { Notification, NotificationKind, NotificationOptions } from './comp
 // Re-exports for convenience
 export { modalManager } from './components/modal/useModalManager'
 export type { ModalBoxConfig, ModalInputConfig, ModalPosition, PositionPreset } from './components/modal/types'
-export type { TElementSize, TFormFieldProps, TOption } from './components/types'
+export type { TElementSize, TFormFieldProps, TOption, TStatusTone, TTone } from './components/types'
 export type { TSelectProps } from './components/TSelect.vue'
 export type { TButtonVariant, TButtonSize } from './components/TButton.vue'
 export type { TButtonGroupOption, TButtonGroupMode, TButtonGroupValue, TButtonGroupModel } from './components/TButtonGroup.vue'
@@ -86,6 +86,34 @@ export {
   TActionBar,
   TAppBar,
   TFileTree,
+  TConfirmDialog,
+  TPromptDialog,
+  TToggleButton,
+  TLink,
+  TRadioGroup,
+  TFilterPill,
+  TPeriodPill,
+  TEntityPicker,
+  TMenu,
+  TDialogBody,
+  TDrawer,
+  TAvatarGroup,
+  TDot,
+  TSkeleton,
+  TBanner,
+  TDescriptionList,
+  TStat,
+  TMeter,
+  TSteps,
+  TSectionTitle,
+  TSaveBar,
+  TPager,
+  TSubList,
+  TNavList,
+  TCopyButton,
+  THighlight,
+  TImageThumbs,
+  TMessageThread,
 } from './components/registry'
 
 export { TFormFieldContextKey } from './components/TFormField.vue'
@@ -110,6 +138,87 @@ export type { TActionBarItem } from './components/TActionBar.vue'
 export type { TFileTreeProps } from './components/TFileTree.vue'
 export type { TPathNode } from './components/path-tree'
 export { buildPathTree, mergeChains, findPath, folderKeys, countFiles } from './components/path-tree'
+
+// Every type a component file exports is public: a new type needs no change here.
+export type * from './components/TActionBar.vue'
+export type * from './components/TAppBar.vue'
+export type * from './components/TAvatar.vue'
+export type * from './components/TAvatarGroup.vue'
+export type * from './components/TBadge.vue'
+export type * from './components/TBanner.vue'
+export type * from './components/TBottomNav.vue'
+export type * from './components/TBreadcrumbs.vue'
+export type * from './components/TButton.vue'
+export type * from './components/TButtonGroup.vue'
+export type * from './components/TCard.vue'
+export type * from './components/TCheckbox.vue'
+export type * from './components/TCodeEditor.vue'
+export type * from './components/TCollapseTransition.vue'
+export type * from './components/TCopyButton.vue'
+export type * from './components/TCopyChip.vue'
+export type * from './components/TCopyField.vue'
+export type * from './components/TDataTable.vue'
+export type * from './components/TDateInput.vue'
+export type * from './components/TDatePicker.vue'
+export type * from './components/TDateTimeInput.vue'
+export type * from './components/TDescriptionList.vue'
+export type * from './components/TDiffEditor.vue'
+export type * from './components/TDot.vue'
+export type * from './components/TDrawer.vue'
+export type * from './components/TDropdown.vue'
+export type * from './components/TEmpty.vue'
+export type * from './components/TEntityPicker.vue'
+export type * from './components/TFileTree.vue'
+export type * from './components/TFilterPill.vue'
+export type * from './components/TFormField.vue'
+export type * from './components/THighlight.vue'
+export type * from './components/TIcon.vue'
+export type * from './components/TImageThumbs.vue'
+export type * from './components/TInfoTip.vue'
+export type * from './components/TInput.vue'
+export type * from './components/TLink.vue'
+export type * from './components/TLoadingOverlay.vue'
+export type * from './components/TLogPane.vue'
+export type * from './components/TMenu.vue'
+export type * from './components/TMessageThread.vue'
+export type * from './components/TMetaStrip.vue'
+export type * from './components/TMeter.vue'
+export type * from './components/TNavList.vue'
+export type * from './components/TNotifications.vue'
+export type * from './components/TPager.vue'
+export type * from './components/TPathCrumbs.vue'
+export type * from './components/TPeriodPill.vue'
+export type * from './components/TRadioGroup.vue'
+export type * from './components/TSaveBar.vue'
+export type * from './components/TSectionTitle.vue'
+export type * from './components/TSelect.vue'
+export type * from './components/TSidebar.vue'
+export type * from './components/TSkeleton.vue'
+export type * from './components/TSplitPane.vue'
+export type * from './components/TStat.vue'
+export type * from './components/TSteps.vue'
+export type * from './components/TSubList.vue'
+export type * from './components/TSwitch.vue'
+export type * from './components/TTable.vue'
+export type * from './components/TTabs.vue'
+export type * from './components/TTag.vue'
+export type * from './components/TTextarea.vue'
+export type * from './components/TTimeInput.vue'
+export type * from './components/TTimePicker.vue'
+export type * from './components/TToggleButton.vue'
+export type * from './components/TTooltip.vue'
+export type * from './components/TTree.vue'
+export type * from './components/modal/TDialogBody.vue'
+export type * from './components/modal/TModalBox.vue'
+export type * from './components/modal/TInputModalBox.vue'
+export type * from './components/modal/TConfirmDialog.vue'
+export type * from './components/modal/TPromptDialog.vue'
+
+export { copyText } from './components/clipboard'
+export * from './components/format'
+export * from './components/compare'
+export * from './components/nav'
+export * from './composables/useScrollFade'
 
 export { useDialog } from './composables/useDialog'
 export type { DialogVariant, DialogBaseOpts, ConfirmOpts, AlertOpts, PromptOpts } from './composables/useDialog'

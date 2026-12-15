@@ -340,7 +340,7 @@ export interface Element {
   components: ExampleComponent[]
 }
 
-export const elements: Element[] = [
+const listed: Element[] = [
   {
     label: 'TButton',
     slug: 'button',
@@ -1262,6 +1262,16 @@ export const elements: Element[] = [
     ]
   }
 ]
+
+/* Examples from `<folder>/element.ts` (default export: Element). A slug listed above gets its examples added. */
+const found = import.meta.glob<Element>('./*/element.ts', { eager: true, import: 'default' })
+for (const element of Object.values(found)) {
+  const same = listed.find((e) => e.slug === element.slug)
+  if (same) same.components.push(...element.components)
+  else listed.push(element)
+}
+
+export const elements: Element[] = listed
 
 // Named exports for direct imports
 export {
