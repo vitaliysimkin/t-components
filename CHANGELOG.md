@@ -48,6 +48,10 @@
 - `TNavList`: бічний список переходів із рядком, як у `TSidebar`: `items`, `active` (без нього вирішує поточний маршрут), `groups`, слот `item`, подія `select`.
 - `isNavItemActive` і тип `TNavItem`: одна перевірка активного пункту для `TSidebar`, `TBottomNav` і `TNavList`.
 - `TSplitPane`: `unit="ratio"` (частка 0..1 замість px), `scroll="page"` (панелі прокручуються разом зі сторінкою, ручка лишається у вікні), `variant="hidden"` (межу видно лише під курсором, у фокусі й під час перетягування).
+- `TPager` — нижній рядок списку (`offset`, `limit`, `total`, `hasMore`, `count`, `loading`, тексти, слот `range`, подія `update:offset`); його ж малює `TTable`.
+- `TSubList` — список у картці на `TTable`: `rows`, `rowKey`, `columns`, `to`, `limit`, `emptyText`, `moreLabel`, слоти `lead` і `cell-<key>`.
+- `TTable` і `TDataTable` — пропи `cards` (картки на телефоні, слот `card`), `wrap` (рядки переносяться у вузькому місці), `clickable`, `frameless`, `rowActions` зі слотом `row-actions`, `truncate` у колонці; тексти `loadingText`, `emptyText`, `selectAllLabel`, `deselectAllLabel`, `selectRowLabel`, `pagesLabel`, `ofText`.
+- `compareValues(a, b, direction?)` — порівняння, яким сортують таблиці.
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
@@ -65,12 +69,15 @@
 - `TSidebar`: типові тексти `toggleLabel` англійською (`Expand`, `Collapse`, `Pin`); застосунки без платформи мають передати свої.
 - `TSidebar`: шпилька на `TToggleButton`.
 - Вкладений `TSplitPane` не має відступу й тла, а панель, яку він заповнює, — рамки.
+- `TTable` — прапорці малює `TCheckbox`, цифри однакової ширини.
+- `TTable`, `TDataTable` — сортування на клієнті ставить порожні значення в кінець в обох напрямках.
 
 ### Fixed
 - `TDropdown` — Escape закриває лише останню відкриту панель і не доходить до діалогу під нею; фокус із панелі повертається на кнопку.
 - `TModalBox`: дотик до кнопок у шапці вікна спрацьовує на сенсорному екрані.
 - `TLogPane` відкривається на останньому рядку.
 - `TSplitPane`: вкладений роздільник більше не бере розмір, напрям і підсвічування зовнішнього.
+- `TTable` — під закріпленою шапкою не просвічують рядки в наборах із прозорою поверхнею.
 
 ## [1.14.0] - 2026-12-11
 

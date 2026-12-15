@@ -1,0 +1,52 @@
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import TDataTable from '../components/TDataTable.vue'
+
+const columns = [{ key: 'name', label: 'Name', sortable: true }]
+const rows = [{ id: 1, name: 'b' }, { id: 2, name: null }, { id: 3, name: 'a' }]
+const make = (props: Record<string, unknown>, slots = {}) =>
+  mount(TDataTable, { props: { source: rows, columns, rowKey: 'id', fill: false, resizable: false, ...props } as never, slots })
+
+describe('TDataTable', () => {
+  it('passes the options, texts and slots of TTable through', async () => {
+    const w = make(
+      { wrap: true, frameless: true, clickable: true, rowActions: 'hover', ofText: 'з' },
+      { 'row-actions': '<template #default="{ row }"><i>{{ row.id }}</i></template>' }
+    )
+    expect(w.classes()).toEqual(expect.arrayContaining(['is-wrap', 'is-frameless', 'is-actions-hover']))
+    expect(w.findAll('.is-clickable')).toHaveLength(3)
+    expect(w.findAll('.t-table__row-actions i')).toHaveLength(3)
+    expect(w.find('.t-table__range').text()).toBe('1–3 з 3')
+  })
+
+  it('passes cards and the card slot through', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const w = make({ cards: true }, { card: '<template #default="{ row }"><b>{{ row.id }}</b></template>' })
+    await flushPromises()
+    expect(w.findAll('tbody td').map((c) => c.text())).toEqual(['1', '2', '3'])
+    vi.unstubAllGlobals()
+  })
+
+  it('sorts an array with empty values last', async () => {
+    const w = make({})
+    const names = () => w.findAll('tbody tr').map((r) => r.text())
+    await w.find('th').trigger('click')
+    expect(names()).toEqual(['a', 'b', ''])
+    await w.find('th').trigger('click')
+    expect(names()).toEqual(['b', 'a', ''])
+  })
+
+  it('loading, an error with retry and refresh in the place of the rows', async () => {
+    const source = vi.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValue({ items: rows, total: 3 })
+    const w = make({ source, retryLabel: 'Повторити', loadingText: 'Чекайте' })
+    await w.vm.$nextTick()
+    expect(w.find('.t-table__state-cell').text()).toBe('Чекайте')
+    await flushPromises()
+    expect(w.find('.t-table__state-cell [role="alert"]').text()).toContain('503')
+    await w.find('.t-table__state-cell button').trigger('click')
+    await flushPromises()
+    expect(w.findAll('tbody .t-table__tr')).toHaveLength(3)
+    await (w.vm as unknown as { refresh: () => Promise<void> }).refresh()
+    expect(source).toHaveBeenCalledTimes(3)
+  })
+})
