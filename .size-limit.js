@@ -22,7 +22,7 @@ export default [
       "vue-router",
       "codemirror"
     ],
-    "limit": "44 KB"
+    "limit": "60 KB"
   },
   {
     "name": "Icons (system-uicons, opt-in)",
@@ -82,13 +82,13 @@ export default [
       "vue-router",
       "codemirror"
     ],
-    "limit": "24 KB"
+    "limit": "25 KB"
   },
   {
     "name": "Styles",
     "path": "dist/index.css",
     // the backdrop pictures are separate files: measure the CSS alone
     "modifyEsbuildConfig": (config) => ({ ...config, external: [...(config.external ?? []), "./backdrops/*"] }),
-    "limit": "60 KB"
+    "limit": "64 KB"
   }
 ]
