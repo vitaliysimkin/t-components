@@ -1,5 +1,10 @@
+<script lang="ts">
+// Open dropdowns, the last opened one last: Escape closes only that one.
+const opened: symbol[] = []
+</script>
+
 <script setup lang="ts">
-import { ref, computed, watch, type CSSProperties, type StyleValue } from 'vue'
+import { ref, computed, watch, onScopeDispose, type CSSProperties, type StyleValue } from 'vue'
 import { useEventListener, onClickOutside } from '@vueuse/core'
 
 /**
@@ -43,6 +48,8 @@ export interface TDropdownProps {
   zIndex?: number
   /** Card look on the panel itself: surface background, border, radius, shadow (not clipped by overflow) */
   card?: boolean
+  /** The trigger takes the whole width of its container */
+  block?: boolean
 }
 
 const props = withDefaults(defineProps<TDropdownProps>(), {
@@ -54,6 +61,7 @@ const props = withDefaults(defineProps<TDropdownProps>(), {
   matchTriggerWidth: false,
   zIndex: 5000,
   card: false,
+  block: false,
 })
 
 const emit = defineEmits<{
@@ -79,6 +87,17 @@ const panelWidth = ref<number | undefined>(undefined)
 watch(isOpen, (value) => {
   emit('update:isOpen', value)
 })
+
+const self = Symbol()
+const leave = () => {
+  const i = opened.indexOf(self)
+  if (i >= 0) opened.splice(i, 1)
+}
+watch(isOpen, (value) => {
+  leave()
+  if (value) opened.push(self)
+}, { flush: 'sync' })
+onScopeDispose(leave)
 
 // Hover delay timeouts
 const hoverOpenTimeout = ref<number | null>(null)
@@ -276,12 +295,35 @@ const panelStyle = computed<StyleValue>(() => {
   return style
 })
 
-// Escape key handler
-useEventListener('keydown', (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && isOpen.value) {
-    close()
+// Escape closes the last opened dropdown and goes no further, so the dialog under it stays open.
+// The capture step remembers that it was open: the content may close it itself before the event gets to <html>.
+let escaping = false
+const escape = (event: KeyboardEvent) => {
+  escaping = false
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  if (!isOpen.value) return
+  if (panelRef.value?.contains(document.activeElement)) {
+    triggerRef.value?.querySelector<HTMLElement>('button, input, a[href], [tabindex]')?.focus()
   }
+  close()
+}
+useEventListener('keydown', (event: KeyboardEvent) => {
+  escaping = event.key === 'Escape' && opened[opened.length - 1] === self
+  if (escaping && !(event.target instanceof Element)) escape(event)
+}, { capture: true })
+useEventListener(() => document.documentElement, 'keydown', (event: KeyboardEvent) => {
+  if (escaping) escape(event)
 })
+
+// Arrows on the trigger move the focus into the open TMenu.
+const onTriggerKeydown = (event: KeyboardEvent) => {
+  if (!isOpen.value || event.defaultPrevented || !['ArrowDown', 'ArrowUp'].includes(event.key)) return
+  const rows = panelRef.value?.querySelectorAll<HTMLElement>('.t-menu__item:not(:disabled)')
+  if (!rows?.length) return
+  event.preventDefault()
+  rows[event.key === 'ArrowDown' ? 0 : rows.length - 1]!.focus()
+}
 
 // Click outside handler
 onClickOutside(
@@ -326,8 +368,10 @@ defineExpose({
   <div
     ref="triggerRef"
     class="t-dropdown"
+    :class="{ 'is-block': block }"
     :data-is-open="isOpen"
     v-bind="$attrs"
+    @keydown="onTriggerKeydown"
   >
     <slot
       name="trigger"
@@ -357,6 +401,11 @@ defineExpose({
 <style scoped>
 .t-dropdown {
   display: inline-block;
+}
+
+.t-dropdown.is-block {
+  display: block;
+  width: 100%;
 }
 
 .t-dropdown-panel {
