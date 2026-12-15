@@ -208,6 +208,10 @@ html.dark {
     linear-gradient(180deg, #a9c0c9 0%, #e3d6bb 70%, #c9b48f 100%);
   --t-glass-filter: none;
   --t-glass-mix: 100%;
+
+  /* Fields: the edge keeps 3:1 against the surface. A frameless field sets the edges to transparent. */
+  --t-field-edge: color-mix(in srgb, var(--t-color-text) 52%, transparent);
+  --t-field-edge-hover: color-mix(in srgb, var(--t-color-text) 78%, transparent);
 }
 
 /* canvas-sheet: the sidebar and the page row lie on one ground, without the sidebar line */
@@ -348,6 +352,23 @@ html[data-t-glass] {
   --t-glass-filter: blur(40px) saturate(1.2);
   --t-glass-mix: 80%;
   --t-sheet-bg: color-mix(in srgb, var(--t-color-app-bg) var(--t-glass-mix), transparent);
+  --t-glass-field: color-mix(in srgb, var(--t-color-surface) 45%, transparent);
+  --t-glass-track: color-mix(in srgb, var(--t-color-surface-2) 45%, transparent);
+}
+/* the controls on the glass: a light veil of their fill; the floating lists are the glass of the sheet */
+html[data-t-glass] .t-switch {
+  --t-switch-off-bg: var(--t-glass-track);
+}
+html[data-t-glass] :is(.t-input-wrapper, .t-textarea) {
+  background-color: var(--t-glass-field);
+}
+html[data-t-glass] :is(.t-button-group--segmented, .t-tabs[variant='segmented'] .t-tabs__list) {
+  background: var(--t-glass-track);
+}
+html[data-t-glass] :is(.t-dropdown-panel.is-card, .t-select__list) {
+  background: var(--t-sheet-bg);
+  -webkit-backdrop-filter: var(--t-panel-filter, var(--t-glass-filter));
+  backdrop-filter: var(--t-panel-filter, var(--t-glass-filter));
 }
 
 /* ------------------------------------------------------------------
@@ -366,6 +387,25 @@ html[data-t-glass] {
    ridgeline (dusk).
    Specificity (0,2,1) / (0,3,1) wins over the looks.
    ------------------------------------------------------------------ */
+
+/* classic: the base tokens (warm neutrals) with the green accent */
+html.light[data-t-theme="classic"] {
+  --t-backdrop-veil: 92%;
+  --t-backdrop-veil-landscape: 85%;
+  --t-backdrop-veil-ridges: 86%;
+  --t-color-accent: var(--t-green-5);
+  --t-color-accent-hover: var(--t-green-6);
+  --t-color-accent-active: var(--t-green-7);
+}
+html.dark[data-t-theme="classic"] {
+  --t-backdrop-veil: 88%;
+  --t-backdrop-veil-landscape: 61%;
+  --t-backdrop-veil-ridges: 65%;
+  --t-color-surface: var(--t-warm-8);
+  --t-color-accent: var(--t-green-4);
+  --t-color-accent-hover: var(--t-green-3);
+  --t-color-accent-active: var(--t-green-2);
+}
 
 html.light:not([data-t-theme]),
 html.light[data-t-theme="studio"] {

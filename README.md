@@ -144,7 +144,7 @@ const { currentTheme, applyTheme } = useTheme()
 ### Колірні набори
 
 Незалежно від світлої/темної теми можна обрати колірний набір (тло, текст, акцент і статуси) атрибутом `data-t-theme` на `<html>`:
-`studio` (за замовчуванням, коли атрибута немає), `aurora`, `mono`, `paper`, `graphite`, `dim`, `harbor`, `sage`, `dusk`, `contrast`, `cards`. Список із кольорами для превʼю — `T_THEMES`.
+`studio` (за замовчуванням, коли атрибута немає), `aurora`, `mono`, `paper`, `graphite`, `dim`, `harbor`, `sage`, `dusk`, `contrast`, `cards`, `classic` (теплі нейтральні, зелений акцент). Список із кольорами для превʼю — `T_THEMES`.
 
 ```ts
 document.documentElement.dataset.tTheme = 'graphite'

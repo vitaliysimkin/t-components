@@ -11,10 +11,15 @@
 - Типи `TStatusTone` (`info`, `success`, `warning`, `danger`) і `TTone` (ще `neutral` і `accent`) — єдині назви тонів. Типи, оголошені у файлах компонентів, експортуються всі.
 - `TDateInput`: проп `format` (`(date: Date) => string`) — вигляд дати в полі; з `editable` дату вводять як `DD.MM.YYYY`.
 - `TDatePicker`: пропи `prevLabel` і `nextLabel` (`aria-label` стрілок); `TDateInput` і `TDateTimeInput` передають їх, `weekdayNames` і `monthNames` у календар.
+- Колірний набір `classic` («Класичний», зелений акцент) у `T_THEMES` і `data-t-theme="classic"`.
+- Токени `--t-font-size-micro` (11px), `--t-font-size-display` (24px), `--t-line-height-reading` (1.6), `--t-field-edge`, `--t-field-edge-hover`.
+- Атрибут `data-t-dirty` на полі або довкола нього: смужка незбереженого значення.
+- Скляні заливки полів, перемикача, segmented-доріжки й випадних списків під `data-t-glass`.
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
 - `TDatePicker`: цифри однакової ширини.
+- Стани полів однакові в `TInput`, `TTextarea` і `TCodeEditor`: рамка з контрастом від 3:1, фокус кільцем 2px зовні поля, вимкнене поле пунктирне й сіре замість прозорого. Поле «лише для читання» без рамки й тла, крім `TSelect`, полів дати й часу та `TCopyField`.
 
 ## [1.14.0] - 2026-12-11
 

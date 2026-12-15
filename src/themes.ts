@@ -160,6 +160,7 @@ export type TThemeId =
   | 'ember'
   | 'nocturne'
   | 'gallery'
+  | 'classic'
 
 /** The default set (no `data-t-theme` attribute). */
 export const T_DEFAULT_THEME: TThemeId = 'studio'
@@ -664,6 +665,31 @@ export const T_THEMES: readonly TThemeSet[] = [
       { light: ['#c8643c'], dark: ['#e8a98a'], tokens: 'info*, hover', share: '5%' },
       { light: ['#111111'], dark: ['#f1f1f1'], tokens: 'accent*', share: '4%' },
       { light: ['#a03f3c', '#0a7a3d', '#7b5824'], dark: ['#e49b95', '#4fd18b', '#e0bb87'], tokens: '', share: '< 1%' },
+    ],
+  },
+  {
+    id: 'classic',
+    rating: 8,
+    haze: false,
+    backdrops: [{ id: 'plain', rating: 8 }, { id: 'wash', rating: 6 }, { id: 'grid', rating: 7 }, { id: 'image', rating: 7 }, { id: 'landscape', rating: 6 }, { id: 'ridges', rating: 7 }, { id: 'mountain', rating: 7 }, { id: 'mirror-lake', rating: 8 }, { id: 'sand-dunes', rating: 8 }, { id: 'winter-valley', rating: 8 }, { id: 'mountain-dawn', rating: 8 }, { id: 'blue-dawn', rating: 8 }, { id: 'slate-mist', rating: 8 }, { id: 'peach-amber', rating: 8 }, { id: 'mint-morning', rating: 8 }, { id: 'lavender-cream', rating: 8 }, { id: 'violet-dusk', rating: 8.5 }],
+    light: {
+      canvas: '#f4f4f4', sheet: '#ffffff', surface: '#ffffff', fill: '#f2f0ec', text: '#1c1b19', muted: '#6b6963', border: '#e6e3dc', borderStrong: '#cfcbc2', info: '#6b6963', accent: '#3c8558',
+      veil: { image: '92%', landscape: '85%', ridges: '86%' },
+      art: {},
+    },
+    dark: {
+      canvas: '#0b0b0a', sheet: '#0f0f0e', surface: '#262522', fill: '#282724', text: '#ecebe7', muted: '#a09d95', border: '#3a3834', borderStrong: '#4f4d48', info: '#a09d95', accent: '#6bb088',
+      veil: { image: '88%', landscape: '61%', ridges: '65%' },
+      art: {},
+    },
+    main: [
+      { light: ['#ffffff'], dark: ['#0f0f0e', '#262522'], tokens: 'app-bg, surface', share: '58%' },
+      { light: ['#f4f4f4', '#faf9f6'], dark: ['#0b0b0a', '#1c1b19'], tokens: 'canvas, bg', share: '22%' },
+      { light: ['#f2f0ec', '#e6e3dc'], dark: ['#282724', '#3a3834'], tokens: 'surface-2, border', share: '5%' },
+      { light: ['#1c1b19', '#6b6963'], dark: ['#ecebe7', '#a09d95'], tokens: 'text, text-muted', share: '6%' },
+      { light: ['#6b6963'], dark: ['#a09d95'], tokens: 'info*, hover', share: '5%' },
+      { light: ['#3c8558'], dark: ['#6bb088'], tokens: 'accent*', share: '4%' },
+      { light: ['#c4453c', '#3f8f5f', '#c08a2a'], dark: ['#dd6a62', '#5fae7e', '#d9a64a'], tokens: '', share: '< 1%' },
     ],
   },
 ]
