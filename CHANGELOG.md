@@ -9,6 +9,9 @@
 ### Added
 - `TPeriodPill`: проп `time` додає час у «Свій період» (`from` і `to` як `YYYY-MM-DDTHH:mm`, обидві хвилини включно); підписи `fromLabel`, `toLabel`, `applyLabel`.
 
+### Changed
+- Ліміт розміру всього пакета 60 → 61 KB (час у `TPeriodPill`).
+
 ### Removed
 - `colors.css`: 61 відтінок сирої палітри, яких ніхто не використовує: `--t-terra-0,1,8,9`; усі `--t-oc-gray-*`; `--t-oc-blue-0,1,3,6,8,9`; `--t-oc-red-*`, крім `5`; `--t-oc-teal-0,1,3,6,8,9`; `--t-oc-green-*`, крім `4`; `--t-oc-yellow-*`, крім `5`; `--t-oc-orange-*`, крім `5` і `8`. Відтінки акцентів лишаються.
 
