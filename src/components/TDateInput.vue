@@ -1,81 +1,65 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import TInput from './TInput.vue'
-import TDropdown from './TDropdown.vue'
+import { computed, ref, watch } from 'vue'
+import PickerInput from './PickerInput.vue'
 import TDatePicker from './TDatePicker.vue'
-import { isRealDate } from './date-utils'
+import { dayText, pad2, parseDay } from './date-utils'
 import type { TDatePickerValue } from './TDatePicker.vue'
 
 export interface TDateInputProps {
   modelValue: string | null
   editable?: boolean
   placeholder?: string
+  /** How the date is shown; `DD.MM.YYYY` by default. Typing (`editable`) is always `DD.MM.YYYY`. */
+  format?: (date: Date) => string
   /** Forwarded to TDatePicker: days for which this returns `true` are not selectable. */
   isDateDisabled?: (date: Date) => boolean
+  /** Forwarded to TDatePicker, from Sunday. */
+  weekdayNames?: string[]
+  /** Forwarded to TDatePicker. */
+  monthNames?: string[]
+  /** Forwarded to TDatePicker. */
+  prevLabel?: string
+  /** Forwarded to TDatePicker. */
+  nextLabel?: string
 }
 
 const props = withDefaults(defineProps<TDateInputProps>(), {
   editable: false,
-  placeholder: 'ДД.ММ.РРРР',
+  placeholder: 'DD.MM.YYYY',
 })
 const emit = defineEmits<{ (e: 'update:modelValue', v: string | null): void }>()
 
-const dropdownRef = ref<InstanceType<typeof TDropdown> | null>(null)
-const isOpen = ref(false)
+const pickerRef = ref<InstanceType<typeof PickerInput> | null>(null)
 const isEditing = ref(false)
-
 const localText = ref('')
 
-// Sync from modelValue when not editing
+const internalDate = computed<Date | null>(() => {
+  if (!props.modelValue) return null
+  const [y, m, d] = props.modelValue.split('-').map(Number)
+  return new Date(y!, m! - 1, d!)
+})
+
+function show(date: Date | null) {
+  if (!date) localText.value = ''
+  else localText.value = props.format && !isEditing.value ? props.format(date) : dayText(date)
+}
+
 watch(
-  () => props.modelValue,
-  (val) => {
-    if (!isEditing.value) localText.value = val ? formatDate(val) : ''
+  [internalDate, () => props.format],
+  () => {
+    if (!isEditing.value) show(internalDate.value)
   },
   { immediate: true },
 )
 
-// YYYY-MM-DD → DD.MM.YYYY
-function formatDate(iso: string): string {
-  const [y, m, d] = iso.split('-')
-  return `${d}.${m}.${y}`
+// The shown format may not be typeable: typing starts from the mask.
+function onOpening() {
+  if (isEditing.value && props.format) show(internalDate.value)
 }
 
-// DD.MM.YYYY → YYYY-MM-DD or null
-function parseDate(s: string): string | null {
-  const m = s.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/)
-  if (!m) return null
-  const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3])
-  if (!isRealDate(y, mo, d)) return null
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${y}-${p(mo)}-${p(d)}`
-}
-
-const internalDate = computed<Date | null>(() => {
-  if (!props.modelValue) return null
-  const parts = props.modelValue.split('-').map(Number)
-  return new Date(parts[0]!, parts[1]! - 1, parts[2]!)
-})
-
-function onTriggerClick() {
-  if (props.editable) return
-  if (isOpen.value) {
-    dropdownRef.value?.close()
-  } else {
-    dropdownRef.value?.open()
-  }
-}
-
-function onFocus() {
-  if (!props.editable) return
-  isEditing.value = true
-  dropdownRef.value?.open()
-}
-
-function onBlur() {
-  if (!props.editable) return
-  isEditing.value = false
-  commitText()
+function setDate(date: Date) {
+  show(date)
+  emit('update:modelValue', `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`)
 }
 
 function commitText() {
@@ -83,69 +67,45 @@ function commitText() {
     emit('update:modelValue', null)
     return
   }
-  const parsed = parseDate(localText.value)
-  if (parsed) {
-    emit('update:modelValue', parsed)
-  } else {
-    // Revert
-    localText.value = props.modelValue ? formatDate(props.modelValue) : ''
-  }
+  const parsed = parseDay(localText.value)
+  if (parsed) setDate(parsed)
+  else show(internalDate.value)
 }
 
 function onDateSelect(date: TDatePickerValue) {
   if (!(date instanceof Date)) return
-  const p = (n: number) => String(n).padStart(2, '0')
-  const val = `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`
-  localText.value = formatDate(val)
-  emit('update:modelValue', val)
-  dropdownRef.value?.close()
+  setDate(date)
+  pickerRef.value?.close()
 }
 </script>
 
 <template>
-  <TDropdown
-    ref="dropdownRef"
-    v-model:is-open="isOpen"
-    :close-on-panel-click="false"
-    style="display: block; width: 100%;"
+  <PickerInput
+    ref="pickerRef"
+    v-model:text="localText"
+    v-model:editing="isEditing"
+    icon="ticon:calendar"
+    :editable="editable"
+    :placeholder="placeholder"
+    @opening="onOpening"
+    @commit="commitText"
   >
-    <template #trigger>
-      <div
-        class="t-date-input__trigger"
-        @click="onTriggerClick"
-      >
-        <TInput
-          v-model="localText"
-          :placeholder="placeholder"
-          suffix-icon="ticon:calendar"
-          :readonly="!editable"
-          @focus="onFocus"
-          @blur="onBlur"
-          @keyup.enter="commitText"
-        />
-      </div>
-    </template>
-
     <div class="t-date-input__panel">
       <TDatePicker
         :model-value="internalDate"
         :is-date-disabled="isDateDisabled"
+        :weekday-names="weekdayNames"
+        :month-names="monthNames"
+        :prev-label="prevLabel"
+        :next-label="nextLabel"
         @update:model-value="onDateSelect"
       />
     </div>
-  </TDropdown>
+  </PickerInput>
 </template>
 
 <style scoped>
-.t-date-input__trigger {
-  width: 100%;
-}
-
 .t-date-input__panel {
-  background: var(--t-color-bg);
-  border: 1px solid var(--t-color-border);
-  border-radius: var(--t-radius-default);
-  box-shadow: var(--t-shadow-2);
   padding: var(--t-space-2);
 }
 </style>
