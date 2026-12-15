@@ -6,7 +6,7 @@
  * branches where vitest is not yet installed. Once #02 lands, remove the
  * `@ts-nocheck` pragma on top.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import TTable from '../components/TTable.vue'
 import type { TTableColumn } from '../components/TTable.vue'
@@ -269,5 +269,96 @@ describe('TTable', () => {
     await grip.trigger('click')
     expect(wrapper.emitted('update:sort')).toBeUndefined()
     wrapper.unmount()
+  })
+
+  it('checkboxes: the mixed state, texts, a click does not click the row', async () => {
+    const wrapper = mount(TTable, {
+      attachTo: document.body, // a detached box fires no change on click
+      props: { columns, rows, rowKey: 'id', selectable: true, selection: [1], selectAllLabel: 'Усі', deselectAllLabel: 'Жодного', selectRowLabel: (n: number) => `Рядок ${n}` },
+    })
+    await wrapper.vm.$nextTick()
+    const boxes = wrapper.findAll('input[type="checkbox"]')
+    expect(wrapper.findAll('.t-checkbox.t-table__checkbox')).toHaveLength(4)
+    expect((boxes[0].element as HTMLInputElement).indeterminate).toBe(true)
+    expect(boxes[0].attributes('aria-label')).toBe('Усі')
+    expect(boxes[2].attributes('aria-label')).toBe('Рядок 2')
+    await boxes[2].trigger('click')
+    expect(wrapper.emitted('update:selection')![0][0]).toEqual([1, 2])
+    expect(wrapper.emitted('row-click')).toBeUndefined()
+    await wrapper.setProps({ selection: [1, 2, 3] })
+    expect(boxes[0].attributes('aria-label')).toBe('Жодного')
+    expect((boxes[0].element as HTMLInputElement).indeterminate).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('options are classes; none by default', async () => {
+    const wrapper = mount(TTable, { props: { columns, rows, rowKey: 'id' } })
+    expect(wrapper.classes().filter((c) => c.startsWith('is-'))).toEqual([])
+    expect(wrapper.find('.is-clickable').exists()).toBe(false)
+    await wrapper.setProps({ wrap: true, frameless: true, rowActions: 'hover', clickable: (r: Row) => r.id === 2 })
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['is-wrap', 'is-frameless', 'is-actions-hover']))
+    expect(wrapper.findAll('.is-clickable')).toHaveLength(1)
+    await wrapper.setProps({ clickable: true })
+    expect(wrapper.findAll('.is-clickable')).toHaveLength(3)
+  })
+
+  it('row actions: a column at the end, a click does not click the row', async () => {
+    const wrapper = mount(TTable, {
+      props: { columns, rows, rowKey: 'id', loading: false },
+      slots: { 'row-actions': '<template #default="{ row }"><button>{{ row.name }}</button></template>' },
+    })
+    const button = wrapper.find('tbody tr td:last-child button')
+    expect(button.text()).toBe('Ada')
+    await button.trigger('click')
+    expect(wrapper.emitted('row-click')).toBeUndefined()
+    await wrapper.setProps({ loading: true })
+    expect(wrapper.find('.t-table__state-cell').attributes('colspan')).toBe('4')
+  })
+
+  it('truncate: the full text in the title', async () => {
+    const wrapper = mount(TTable, { props: { columns: [{ key: 'name', label: 'Name', truncate: true }], rows, rowKey: 'id' } })
+    const cell = wrapper.find('td.is-truncate')
+    await cell.trigger('mouseenter')
+    expect(cell.attributes('title')).toBe('Ada')
+  })
+
+  it('cards on a phone: the cells with labels, or the card slot', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const plain = mount(TTable, { props: { columns, rows, rowKey: 'id', cards: true } })
+    await plain.vm.$nextTick()
+    expect(plain.classes()).toContain('is-cards')
+    expect(plain.findAll('tbody tr')[0].findAll('.t-table__card-label').map((l) => l.text())).toEqual(['Name', 'Age'])
+    const own = mount(TTable, {
+      props: { columns, rows, rowKey: 'id', cards: true },
+      slots: { card: '<template #default="{ row }"><b>{{ row.name }}</b></template>' },
+    })
+    await own.vm.$nextTick()
+    expect(own.findAll('tbody td').map((c) => c.text())).toEqual(['Ada', 'Alan', 'Grace'])
+    const off = mount(TTable, { props: { columns, rows, rowKey: 'id' } })
+    await off.vm.$nextTick()
+    expect(off.classes()).not.toContain('is-cards')
+    vi.unstubAllGlobals()
+  })
+
+  it('texts of the states and the pager', async () => {
+    const wrapper = mount(TTable, {
+      props: { columns, rows: [], rowKey: 'id', emptyText: 'Порожньо', loadingText: 'Чекайте', pageSize: 3, total: 7, ofText: 'з', pagesLabel: 'Сторінки' },
+    })
+    expect(wrapper.find('.t-table__state-cell').text()).toBe('Порожньо')
+    expect(wrapper.find('.t-table__range').text()).toBe('')
+    await wrapper.setProps({ loading: true })
+    expect(wrapper.find('.t-table__state-cell').text()).toBe('Чекайте')
+    await wrapper.setProps({ loading: false, rows })
+    expect(wrapper.find('.t-table__range').text()).toBe('1–3 з 7')
+    expect(wrapper.find('nav').attributes('aria-label')).toBe('Сторінки')
+  })
+
+  it('client sort keeps empty values last in both directions', async () => {
+    const list = [{ id: 1, name: null }, { id: 2, name: 'b' }, { id: 3, name: 'a' }]
+    const wrapper = mount(TTable, { props: { columns, rows: list, rowKey: 'id', clientSideSort: true, sort: { key: 'name', direction: 'asc' } } })
+    const ids = () => wrapper.findAll('tbody tr').map((r) => r.find('td').text())
+    expect(ids()).toEqual(['3', '2', '1'])
+    await wrapper.setProps({ sort: { key: 'name', direction: 'desc' } })
+    expect(ids()).toEqual(['2', '3', '1'])
   })
 })

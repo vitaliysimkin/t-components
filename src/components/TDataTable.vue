@@ -2,8 +2,9 @@
 // A table bound to a data source: the caller gives the source and the columns. Built on TTable: the pager, the sort, the
 // resizable columns and the fill (the rows scroll inside, the header row and the pager stay) are on by default; loading,
 // empty and error states; refresh(); the sort and the column widths are saved under `storageKey` (localStorage).
-// Every other TTable prop and listener (size, expanded, selectable, row-click, row-dblclick, labels) passes through.
+// Every other TTable prop and listener (size, expanded, selectable, cards, wrap, clickable, frameless, rowActions, row-click, row-dblclick, texts) passes through.
 import { computed, isRef, onMounted, ref, useSlots, watch, type Ref, type Slots } from 'vue'
+import { compareValues } from './compare'
 import TTable, { type TTableColumn, type TTableSort } from './TTable.vue'
 import Button from './TButton.vue'
 import Empty from './TEmpty.vue'
@@ -61,6 +62,8 @@ defineSlots<{
   [header: `header-${string}`]: ((scope: { column: TTableColumn<T> }) => unknown) | undefined
   range?: (scope: { from: number; to: number; total: number | undefined; page: number }) => unknown
   expanded?: (scope: { row: T; index: number }) => unknown
+  card?: (scope: { row: T }) => unknown
+  'row-actions'?: (scope: { row: T }) => unknown
 }>()
 const slots: Slots = useSlots()
 /** The slots passed on to TTable as they are (`empty` is wrapped for the error state). */
@@ -102,22 +105,13 @@ const list = computed<readonly T[]>(() => {
   return typeof s === 'function' ? [] : isRef(s) ? s.value : s
 })
 
-function compare(a: unknown, b: unknown): number {
-  if (a === b) return 0
-  if (a == null) return -1
-  if (b == null) return 1
-  if (typeof a === 'number' && typeof b === 'number') return a - b
-  if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime()
-  return String(a).localeCompare(String(b))
-}
 /** Client source: every row is sorted before the page is cut, so a sort spans every page. */
 const sorted = computed<readonly T[]>(() => {
   const s = sort.value
   const col = s && props.columns.find((c) => c.key === s.key)
   if (!s || !col) return list.value
   const val = (r: T) => (col.accessor ? col.accessor(r) : r[col.key])
-  const dir = s.direction === 'desc' ? -1 : 1
-  return [...list.value].sort((a, b) => dir * compare(val(a), val(b)))
+  return [...list.value].sort((a, b) => compareValues(val(a), val(b), s.direction))
 })
 watch(
   () => list.value.length,

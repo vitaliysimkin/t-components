@@ -1,7 +1,9 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import Icon from './TIcon.vue'
-import Button from './TButton.vue'
+import Checkbox from './TCheckbox.vue'
+import Pager from './TPager.vue'
+import { compareValues } from './compare'
 import type { TElementSize } from './types'
 
 export type TTableSortDirection = 'asc' | 'desc'
@@ -19,6 +21,8 @@ export interface TTableColumn<Row = Record<string, unknown>> {
   align?: 'left' | 'center' | 'right'
   /** Smallest width in px when the table is `resizable`; default: the width of the header. */
   minWidth?: number
+  /** One line, the rest cut with an ellipsis; the full text is in `title`. */
+  truncate?: boolean
   /**
    * Optional accessor — returns the value used for client-side sort and as the
    * default rendered text. Defaults to `row[column.key]`.
@@ -73,6 +77,23 @@ const props = withDefaults(
     /** Column widths in px by column key (`v-model:widths`); they win over `column.width`. */
     widths?: Record<string, number>
     resizeLabel?: string
+    /** On a phone (720px and less) every row is a card: the slot `card`, or the cells one under another with their labels. */
+    cards?: boolean
+    /** In a narrow place (the table is 480px or less) the header goes away and the cells of a row wrap. */
+    wrap?: boolean
+    /** A click on a row does something: the pointer cursor, for every row or for those the function picks. */
+    clickable?: boolean | ((row: T) => boolean)
+    /** No border, corners or fill of its own. */
+    frameless?: boolean
+    /** When the slot `row-actions` is visible; `hover`: under the pointer, on focus and always on a touch screen. */
+    rowActions?: 'always' | 'hover'
+    loadingText?: string
+    emptyText?: string
+    selectAllLabel?: string
+    deselectAllLabel?: string
+    selectRowLabel?: (n: number) => string
+    pagesLabel?: string
+    ofText?: string
   }>(),
   {
     loading: false,
@@ -94,6 +115,18 @@ const props = withDefaults(
     resizable: false,
     widths: undefined,
     resizeLabel: 'Resize column',
+    cards: false,
+    wrap: false,
+    clickable: false,
+    frameless: false,
+    rowActions: 'always',
+    loadingText: 'Loading…',
+    emptyText: 'No data',
+    selectAllLabel: 'Select all rows',
+    deselectAllLabel: 'Deselect all rows',
+    selectRowLabel: (n: number) => `Select row ${n}`,
+    pagesLabel: 'Pages',
+    ofText: 'of',
   }
 )
 
@@ -106,7 +139,7 @@ const emit = defineEmits<{
   (e: 'update:widths', value: Record<string, number>): void
 }>()
 
-defineSlots<{
+const slots = defineSlots<{
   empty?: () => unknown
   loading?: () => unknown
   [slot: `cell-${string}`]: ((scope: { row: T; value: unknown; index: number }) => unknown) | undefined
@@ -115,6 +148,10 @@ defineSlots<{
   range?: (scope: { from: number; to: number; total: number | undefined; page: number }) => unknown
   /** Details of a row listed in `expanded`, in a full-width row under it. */
   expanded?: (scope: { row: T; index: number }) => unknown
+  /** The content of a card (`cards`). */
+  card?: (scope: { row: T }) => unknown
+  /** Buttons at the end of a row; a click on them does not click the row. */
+  'row-actions'?: (scope: { row: T }) => unknown
 }>()
 
 // --- Selection internal state (Set for cheap toggle + watch sync) ---
@@ -162,23 +199,13 @@ function onHeaderClick(column: TTableColumn<T>) {
   emit('update:sort', next)
 }
 
-function compareValues(a: unknown, b: unknown): number {
-  if (a === b) return 0
-  if (a == null) return -1
-  if (b == null) return 1
-  if (typeof a === 'number' && typeof b === 'number') return a - b
-  if (a instanceof Date && b instanceof Date) return a.getTime() - b.getTime()
-  return String(a).localeCompare(String(b))
-}
-
 const displayRows = computed<T[]>(() => {
   if (!props.clientSideSort || !props.sort) return props.rows
   const sort = props.sort
   const column = props.columns.find((c) => c.key === sort.key)
   if (!column) return props.rows
   const copy = props.rows.slice()
-  const dir = sort.direction === 'desc' ? -1 : 1
-  copy.sort((a, b) => dir * compareValues(getCellValue(a, column), getCellValue(b, column)))
+  copy.sort((a, b) => compareValues(getCellValue(a, column), getCellValue(b, column), sort.direction))
   return copy
 })
 
@@ -245,16 +272,6 @@ function sortIcon(column: TTableColumn<T>): string {
     : 'ticon:arrow-down'
 }
 
-// Indeterminate binding for master checkbox requires a ref.
-const masterCheckboxRef = ref<HTMLInputElement | null>(null)
-watch(
-  [someSelected, masterCheckboxRef],
-  ([some, el]) => {
-    if (el) el.indeterminate = some
-  },
-  { immediate: true }
-)
-
 // --- New-row flash ---
 // Rows that appear after the first non-empty render get `is-new` (plays once on insert).
 let knownKeys = new Set(props.rows.map(getRowKey))
@@ -275,24 +292,27 @@ const isExpanded = (row: T) => expandedSet.value.has(getRowKey(row))
 
 const isEmpty = computed(() => !props.loading && props.rows.length === 0)
 
-// --- Pager (offset pages; `total` or `hasMore` tells whether a next page exists) ---
 const hasPager = computed(() => props.pageSize !== undefined && props.pageSize > 0)
-const page = computed(() => (hasPager.value ? Math.floor(props.offset / props.pageSize!) + 1 : 1))
-const rangeFrom = computed(() => props.offset + 1)
-const rangeTo = computed(() => props.offset + props.rows.length)
-const canPrevious = computed(() => !props.loading && props.offset > 0)
-const canNext = computed(() => {
-  if (props.loading) return false
-  if (props.total !== undefined) return props.offset + props.pageSize! < props.total
-  return props.hasMore
+
+// --- Cards on a phone ---
+const phone = ref(false)
+const isCards = computed(() => props.cards && phone.value)
+let phoneMedia: MediaQueryList | undefined
+const syncPhone = () => { phone.value = !!phoneMedia?.matches }
+onMounted(() => {
+  phoneMedia = window.matchMedia?.('(max-width: 720px)')
+  phoneMedia?.addEventListener?.('change', syncPhone)
+  syncPhone()
 })
+onBeforeUnmount(() => phoneMedia?.removeEventListener?.('change', syncPhone))
 
-function goPrevious() {
-  if (canPrevious.value) emit('update:offset', Math.max(0, props.offset - props.pageSize!))
-}
+const isClickable = (row: T) => (typeof props.clickable === 'function' ? props.clickable(row) : props.clickable)
 
-function goNext() {
-  if (canNext.value) emit('update:offset', props.offset + props.pageSize!)
+/** A truncated cell: its full text, whatever its slot renders. */
+function fillTitle(column: TTableColumn<T>, e: Event) {
+  if (!column.truncate) return
+  const cell = e.currentTarget as HTMLElement
+  cell.title = cell.textContent?.trim() ?? ''
 }
 
 // --- Column resize ---
@@ -349,14 +369,26 @@ function pxOf(key: string): number {
 /** Fixed layout once every column has a width in px; otherwise the browser lays out as before. Each column keeps its
  *  width: the table is as wide as their sum and the last, empty column takes the rest of the box. */
 const fixedLayout = computed(
-  () => props.columns.length > 0 && (props.resizable || props.fill) && props.columns.every((c) => pxOf(c.key) > 0)
+  () => !isCards.value && props.columns.length > 0 && (props.resizable || props.fill) && props.columns.every((c) => pxOf(c.key) > 0)
 )
 const tableStyle = computed(() => {
   if (!fixedLayout.value) return undefined
   const sum = props.columns.reduce((n, c) => n + pxOf(c.key), 0)
-  return { width: props.selectable ? `calc(${sum}px + 2.25rem)` : `${sum}px` }
+  const own = sum + actionsWidth.value
+  return { width: props.selectable ? `calc(${own}px + 2.25rem)` : `${own}px` }
 })
-const colspan = computed(() => props.columns.length + (props.selectable ? 1 : 0) + (fixedLayout.value ? 1 : 0))
+const colspan = computed(() => props.columns.length + (props.selectable ? 1 : 0) + (fixedLayout.value ? 1 : 0) + (slots['row-actions'] ? 1 : 0))
+
+/** Fixed layout: the column of the row actions is as wide as the widest of them. */
+const actionsWidth = ref(0)
+function measureActions() {
+  const boxes = Array.from(tableEl.value?.querySelectorAll<HTMLElement>(':scope > tbody > tr > td > .t-table__row-actions') ?? [])
+  if (!boxes.length || isCards.value) return
+  const cs = getComputedStyle(boxes[0]!.parentElement!)
+  const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
+  actionsWidth.value = Math.ceil(Math.max(...boxes.map((b) => b.offsetWidth)) + pad)
+}
+const actionsStyle = computed(() => ({ width: fixedLayout.value && actionsWidth.value ? `${actionsWidth.value}px` : '1px' }))
 
 function colStyle(column: TTableColumn<T>) {
   const px = pxOf(column.key)
@@ -368,9 +400,10 @@ function colStyle(column: TTableColumn<T>) {
  *  of the header row among them (each column at least as wide as its header and its widest cell, all together the box),
  *  and these widths are kept for the columns the user has not resized. Before the paint, so nothing jumps. */
 function measureWidths() {
+  measureActions()
   const table = tableEl.value
   const headRow = rootEl.value?.querySelector<HTMLTableRowElement>('.t-table__head thead > tr')
-  if (!props.fill || !table || !headRow) return
+  if (!props.fill || isCards.value || !table || !headRow) return
   const open = props.columns.filter((c) => !(props.resizable && (widthState.value[c.key] ?? 0) > 0))
   if (!open.length) return
   const cols = Array.from(table.querySelectorAll<HTMLElement>(':scope > colgroup > col'))
@@ -379,7 +412,8 @@ function measureWidths() {
   table.style.width = '100%'
   for (const col of cols) {
     const column = props.columns.find((c) => c.key === col.dataset.column)
-    if (!column) col.style.width = col.classList.contains('t-table__col--rest') ? '0' : col.style.width
+    if (col.classList.contains('t-table__col--actions')) col.style.width = `${actionsWidth.value}px`
+    else if (!column) col.style.width = col.classList.contains('t-table__col--rest') ? '0' : col.style.width
     else if (open.includes(column)) col.style.width = column.width ?? ''
   }
   const copy = headRow.cloneNode(true) as HTMLTableRowElement
@@ -394,7 +428,7 @@ function measureWidths() {
   copy.remove()
   // whole px, together exactly the box (the empty last column may have taken a share): the open columns get the
   // difference in proportion; nothing goes below its header
-  const room = Math.floor(table.parentElement!.clientWidth - select)
+  const room = Math.floor(table.parentElement!.clientWidth - select - actionsWidth.value)
   const used = props.columns.reduce((n, c) => n + (next[c.key] ?? 0), 0)
   const openSum = open.reduce((n, c) => n + (next[c.key] ?? 0), 0)
   if (openSum > 0 && used !== room) {
@@ -413,7 +447,7 @@ function measureWidths() {
   if (!same) autoWidths.value = next
 }
 watch(
-  () => [props.fill, props.columns, displayRows.value, props.loading, widthState.value],
+  () => [props.fill, props.columns, displayRows.value, props.loading, widthState.value, isCards.value],
   () => measureWidths(),
   { flush: 'post' }
 )
@@ -544,7 +578,11 @@ function onResizeFit(column: TTableColumn<T>) {
         'is-fill': props.fill,
         'is-resizable': props.resizable,
         'is-fixed-layout': fixedLayout,
-        'is-resizing': resizingKey !== null
+        'is-resizing': resizingKey !== null,
+        'is-cards': isCards,
+        'is-wrap': props.wrap && !isCards,
+        'is-frameless': props.frameless,
+        'is-actions-hover': props.rowActions === 'hover'
       }
     ]"
   >
@@ -575,6 +613,11 @@ function onResizeFit(column: TTableColumn<T>) {
             v-if="fixedLayout"
             class="t-table__col--rest"
           >
+          <col
+            v-if="$slots['row-actions']"
+            class="t-table__col--actions"
+            :style="actionsStyle"
+          >
         </colgroup>
       </table>
     </div>
@@ -604,6 +647,11 @@ function onResizeFit(column: TTableColumn<T>) {
             v-if="fixedLayout"
             class="t-table__col--rest"
           >
+          <col
+            v-if="$slots['row-actions']"
+            class="t-table__col--actions"
+            :style="actionsStyle"
+          >
         </colgroup>
         <Teleport
           :to="`#${headId}`"
@@ -617,14 +665,14 @@ function onResizeFit(column: TTableColumn<T>) {
                 class="t-table__th t-table__th--select"
                 scope="col"
               >
-                <input
-                  ref="masterCheckboxRef"
-                  type="checkbox"
+                <Checkbox
                   class="t-table__checkbox"
-                  :checked="allSelected"
-                  :aria-label="allSelected ? 'Deselect all rows' : 'Select all rows'"
-                  @change="toggleAll(($event.target as HTMLInputElement).checked)"
-                >
+                  size="small"
+                  :model-value="allSelected"
+                  :indeterminate="someSelected"
+                  :aria-label="allSelected ? props.deselectAllLabel : props.selectAllLabel"
+                  @update:model-value="toggleAll"
+                />
               </th>
               <th
                 v-for="(column, columnIndex) in props.columns"
@@ -676,6 +724,11 @@ function onResizeFit(column: TTableColumn<T>) {
                 class="t-table__th t-table__rest"
                 aria-hidden="true"
               />
+              <th
+                v-if="$slots['row-actions']"
+                class="t-table__th t-table__th--actions"
+                aria-hidden="true"
+              />
             </tr>
           </thead>
         </Teleport>
@@ -687,7 +740,7 @@ function onResizeFit(column: TTableColumn<T>) {
                 class="t-table__state-cell"
               >
                 <slot name="loading">
-                  <span class="t-table__state-text">Loading…</span>
+                  <span class="t-table__state-text">{{ props.loadingText }}</span>
                 </slot>
               </td>
             </tr>
@@ -699,7 +752,7 @@ function onResizeFit(column: TTableColumn<T>) {
                 class="t-table__state-cell"
               >
                 <slot name="empty">
-                  <span class="t-table__state-text">No data</span>
+                  <span class="t-table__state-text">{{ props.emptyText }}</span>
                 </slot>
               </td>
             </tr>
@@ -714,7 +767,8 @@ function onResizeFit(column: TTableColumn<T>) {
                 :class="{
                   'is-selected': isRowSelected(row),
                   'is-new': newKeys.has(getRowKey(row)),
-                  'is-expanded': isExpanded(row)
+                  'is-expanded': isExpanded(row),
+                  'is-clickable': isClickable(row)
                 }"
                 :aria-expanded="$slots.expanded ? isExpanded(row) : undefined"
                 @click="onRowClick(row, index)"
@@ -724,21 +778,43 @@ function onResizeFit(column: TTableColumn<T>) {
                   v-if="props.selectable"
                   class="t-table__td t-table__td--select"
                   @click.stop
+                  @dblclick.stop
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     class="t-table__checkbox"
-                    :checked="isRowSelected(row)"
-                    :aria-label="`Select row ${index + 1}`"
-                    @change="toggleRow(row, ($event.target as HTMLInputElement).checked)"
-                  >
+                    size="small"
+                    :model-value="isRowSelected(row)"
+                    :aria-label="props.selectRowLabel(index + 1)"
+                    @update:model-value="toggleRow(row, $event)"
+                  />
                 </td>
                 <td
-                  v-for="column in props.columns"
+                  v-if="isCards && $slots.card"
+                  class="t-table__td t-table__card"
+                >
+                  <slot
+                    name="card"
+                    :row="row"
+                  />
+                </td>
+                <td
+                  v-for="(column, columnIndex) in isCards && $slots.card ? [] : props.columns"
                   :key="column.key"
                   class="t-table__td"
-                  :class="[`align-${column.align || 'left'}`, { 'is-resize-edge': resizingKey === column.key }]"
+                  :class="[
+                    `align-${column.align || 'left'}`,
+                    {
+                      'is-resize-edge': resizingKey === column.key,
+                      'is-truncate': column.truncate,
+                      'has-width': column.width
+                    }
+                  ]"
+                  @mouseenter="fillTitle(column, $event)"
                 >
+                  <span
+                    v-if="isCards && columnIndex > 0 && column.label"
+                    class="t-table__card-label"
+                  >{{ column.label }}</span>
                   <slot
                     :name="`cell-${column.key}`"
                     :row="row"
@@ -753,6 +829,19 @@ function onResizeFit(column: TTableColumn<T>) {
                   class="t-table__td t-table__rest"
                   aria-hidden="true"
                 />
+                <td
+                  v-if="$slots['row-actions']"
+                  class="t-table__td t-table__td--actions"
+                  @click.stop
+                  @dblclick.stop
+                >
+                  <span class="t-table__row-actions">
+                    <slot
+                      name="row-actions"
+                      :row="row"
+                    />
+                  </span>
+                </td>
               </tr>
               <tr
                 v-if="$slots.expanded && isExpanded(row)"
@@ -774,53 +863,32 @@ function onResizeFit(column: TTableColumn<T>) {
         </tbody>
       </table>
     </div>
-    <div
+    <Pager
       v-if="hasPager"
       class="t-table__footer"
+      :offset="props.offset"
+      :limit="props.pageSize!"
+      :total="props.total"
+      :has-more="props.hasMore"
+      :count="props.rows.length"
+      :loading="props.loading"
+      :previous-label="props.previousLabel"
+      :next-label="props.nextLabel"
+      :page-label="props.pageLabel"
+      :of-text="props.ofText"
+      :aria-label="props.pagesLabel"
+      @update:offset="emit('update:offset', $event)"
     >
-      <span class="t-table__range">
-        <slot
-          v-if="props.rows.length > 0"
-          name="range"
-          :from="rangeFrom"
-          :to="rangeTo"
-          :total="props.total"
-          :page="page"
-        >
-          <b>{{ rangeFrom }}–{{ rangeTo }}</b><template v-if="props.total !== undefined"> of {{ props.total }}</template>
-        </slot>
-      </span>
-      <nav
-        class="t-table__pager"
-        aria-label="Pages"
+      <template
+        v-if="$slots.range"
+        #range="scope"
       >
-        <Button
-          type="button"
-          mode="ghost"
-          size="small"
-          icon="ticon:chevron-left"
-          class="t-table__pager-btn"
-          data-action="previous"
-          :disabled="!canPrevious"
-          :aria-label="props.previousLabel"
-          :title="props.previousLabel"
-          @click="goPrevious"
+        <slot
+          name="range"
+          v-bind="scope"
         />
-        <span class="t-table__page">{{ props.pageLabel }} {{ page }}</span>
-        <Button
-          type="button"
-          mode="ghost"
-          size="small"
-          icon="ticon:chevron-right"
-          class="t-table__pager-btn"
-          data-action="next"
-          :disabled="!canNext"
-          :aria-label="props.nextLabel"
-          :title="props.nextLabel"
-          @click="goNext"
-        />
-      </nav>
-    </div>
+      </template>
+    </Pager>
   </div>
 </template>
 
@@ -830,6 +898,7 @@ function onResizeFit(column: TTableColumn<T>) {
   color: var(--t-color-text);
   font-family: var(--t-font-ui);
   font-size: var(--t-font-size-default);
+  font-variant-numeric: tabular-nums;
   background: var(--t-color-surface);
   border: 1px solid var(--t-color-border);
   /* --t-table-radius: the corner radius (set it from outside, e.g. a nested radius --t-radius-nested) */
@@ -916,6 +985,11 @@ function onResizeFit(column: TTableColumn<T>) {
   background: none;
 }
 
+/* The surface of some themes is translucent: under the header and the pager lies the page colour, so no row shines through. */
+.t-table.is-sticky-header {
+  --t-table-ground: linear-gradient(var(--t-color-surface), var(--t-color-surface)), var(--t-color-app-bg);
+}
+
 /* Sticky header: no scroll box inside the table, so the header and the pager stick to the scrolling ancestor. */
 .t-table.is-sticky-header {
   overflow: clip;
@@ -968,18 +1042,18 @@ function onResizeFit(column: TTableColumn<T>) {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--t-color-surface);
+  background: var(--t-table-ground);
 }
 
 .t-table.is-sticky-header .t-table__th.is-sortable:hover {
-  background: linear-gradient(var(--t-color-hover), var(--t-color-hover)), var(--t-color-surface);
+  background: linear-gradient(var(--t-color-hover), var(--t-color-hover)), var(--t-table-ground);
 }
 
 .t-table.is-sticky-header .t-table__footer {
   position: sticky;
   bottom: 0;
   z-index: 1;
-  background: var(--t-color-surface);
+  background: var(--t-table-ground);
 }
 
 .t-table__el {
@@ -1119,9 +1193,7 @@ function onResizeFit(column: TTableColumn<T>) {
 }
 
 .t-table__checkbox {
-  margin: 0;
-  cursor: pointer;
-  accent-color: var(--t-color-accent);
+  vertical-align: middle;
 }
 
 .t-table__state-row {
@@ -1160,40 +1232,193 @@ function onResizeFit(column: TTableColumn<T>) {
   pointer-events: none;
 }
 
-/* Pager footer: range on the left, ‹ Page N › on the right, inside the table frame. */
+/* Pager footer (TPager) inside the table frame. */
 .t-table__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--t-space-3);
-  min-height: var(--t-table-pager-h, var(--t-control-h-default));
   padding: var(--t-space-1) var(--t-table-cell-pad, var(--t-space-3));
   border-top: 1px solid var(--t-color-border);
-  color: var(--t-color-text-muted);
-  font-size: var(--t-table-pager-font, var(--t-font-size-small));
-  box-sizing: border-box;
-}
-
-.t-table__range b {
-  color: var(--t-color-text);
-  font-weight: var(--t-font-weight-medium);
-}
-
-.t-table__pager {
-  display: flex;
-  align-items: center;
-  gap: var(--t-space-1);
-}
-
-.t-table__page {
-  min-width: var(--t-control-h-small);
-  text-align: center;
-  color: var(--t-color-text);
-  font-variant-numeric: tabular-nums;
 }
 
 @keyframes t-table-sweep {
   from { transform: translateX(-100%); }
   to { transform: translateX(100%); }
+}
+
+.t-table__tr.is-clickable {
+  cursor: pointer;
+}
+
+.t-table.is-frameless {
+  --t-table-ground: var(--t-color-app-bg);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* One line. Outside the fixed layout the cell needs a limit: the width of its column, else 20rem. */
+.t-table__td.is-truncate {
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.t-table__td.is-truncate.has-width {
+  max-width: 0;
+}
+
+.t-table.is-fixed-layout .t-table__td.is-truncate {
+  max-width: none;
+}
+
+/* Row actions: a column as wide as its buttons. */
+.t-table .t-table__td--actions {
+  overflow: visible;
+  text-align: right;
+}
+
+.t-table__row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--t-space-1);
+  width: max-content;
+  vertical-align: middle;
+}
+
+@media (hover: hover) {
+  .t-table.is-actions-hover .t-table__tr:not(:hover, :focus-within) .t-table__row-actions {
+    opacity: 0;
+  }
+}
+
+/* Cards: no header and no frame, every row is a card; the pager and the states stay. */
+.t-table.is-cards {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+}
+
+.t-table.is-cards .t-table__head,
+.t-table.is-cards thead,
+.t-table.is-cards colgroup {
+  display: none;
+}
+
+.t-table.is-cards .t-table__el,
+.t-table.is-cards .t-table__state-row,
+.t-table.is-cards .t-table__state-cell,
+.t-table.is-cards .t-table__details-row,
+.t-table.is-cards .t-table__details-cell {
+  display: block;
+}
+
+.t-table.is-cards tbody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t-space-2);
+}
+
+.t-table.is-cards .t-table__tr {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: var(--t-space-3);
+  border: 1px solid var(--t-color-border);
+  border-radius: var(--t-radius-medium);
+  background: var(--t-color-surface);
+}
+
+.t-table.is-cards .t-table__tr:hover {
+  background: linear-gradient(var(--t-color-hover), var(--t-color-hover)), var(--t-color-surface);
+}
+
+.t-table.is-cards .t-table__tr.is-selected {
+  border-color: var(--t-color-accent);
+}
+
+.t-table.is-cards .t-table__td {
+  display: block;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.t-table.is-cards .t-table__td:first-child::before {
+  content: none;
+}
+
+.t-table__card-label {
+  margin-inline-end: var(--t-space-2);
+  color: var(--t-color-text-muted);
+  font-size: var(--t-font-size-small);
+}
+
+.t-table.is-cards .t-table__footer {
+  border-top: 0;
+}
+
+/* Wrap: by the width of the table itself, not of the screen. */
+.t-table.is-wrap {
+  width: 100%;
+  container: t-table / inline-size;
+}
+
+@container t-table (max-width: 480px) {
+  .t-table.is-wrap .t-table__head,
+  .t-table.is-wrap thead,
+  .t-table.is-wrap colgroup,
+  .t-table.is-wrap .t-table__rest,
+  .t-table.is-wrap .t-table__td:empty {
+    display: none;
+  }
+
+  .t-table.is-wrap .t-table__el {
+    display: block;
+    width: auto !important; /* over the inline width of the fixed layout */
+    min-width: 0;
+  }
+
+  .t-table.is-wrap tbody,
+  .t-table.is-wrap .t-table__state-row,
+  .t-table.is-wrap .t-table__state-cell,
+  .t-table.is-wrap .t-table__details-row,
+  .t-table.is-wrap .t-table__details-cell {
+    display: block;
+  }
+
+  .t-table.is-wrap .t-table__tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px var(--t-space-2);
+    padding: var(--t-space-2) var(--t-space-3);
+    border-bottom: 1px solid var(--t-color-border);
+  }
+
+  .t-table.is-wrap .t-table__tr:last-child {
+    border-bottom: 0;
+  }
+
+  .t-table.is-wrap .t-table__td {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .t-table.is-wrap .t-table__td:first-child:not(.t-table__td--select),
+  .t-table.is-wrap .t-table__td--select + .t-table__td {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
 </style>
