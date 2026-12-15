@@ -57,4 +57,10 @@ describe('TCodeEditor', () => {
     expect(mockDispatch).toHaveBeenCalledWith({ effects: { scrollTo: 42, opts: { y: 'end' } } })
     wrapper.unmount()
   })
+
+  it('the label is the one of TFormField', () => {
+    const wrapper = mount(TCodeEditor, { props: { modelValue: '', label: 'Params' } })
+    expect(wrapper.find('.t-form-field__label').text()).toBe('Params')
+    wrapper.unmount()
+  })
 })

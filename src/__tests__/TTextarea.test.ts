@@ -16,4 +16,9 @@ describe('TTextarea', () => {
     expect(root.hasAttribute('id')).toBe(false)
     expect(field.classList.contains('extra')).toBe(false)
   })
+
+  it('frameless marks the field', () => {
+    const { container } = render(TTextarea, { props: { frameless: true } })
+    expect(container.querySelector('.t-textarea-field')!.classList.contains('is-frameless')).toBe(true)
+  })
 })

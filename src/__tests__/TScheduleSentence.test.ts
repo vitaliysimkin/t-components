@@ -129,6 +129,14 @@ describe('TScheduleSentence', () => {
       expect(token('add').getAttribute('aria-label')).toBe('Додати до розкладу')
     })
 
+    it('uk: the calendar has Ukrainian days, months and arrows', async () => {
+      mount({ locale: 'uk', modelValue: { rules: [{ repeat: 'week', every: 1, days: [1], times: ['09:00'] }], timeZone: KYIV, start: '2026-12-14' } })
+      const p = await openToken('start')
+      expect(p.querySelector('.t-date-picker__title')!.textContent).toContain('Грудень')
+      expect([...p.querySelectorAll('.t-date-picker__weekday')].map((d) => d.textContent!.trim())).toEqual(['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'])
+      expect([...p.querySelectorAll('.t-date-picker__nav')].map((b) => b.getAttribute('aria-label'))).toEqual(['Назад', 'Далі'])
+    })
+
     it('uk: a long sentence renders every part', () => {
       const { container } = mount({
         locale: 'uk',
@@ -553,16 +561,20 @@ describe('TScheduleSentence', () => {
     it('Tab stays inside the popover', async () => {
       mount()
       const p = await openToken('repeat:0')
-      const radios = [...p.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
-      radios.at(-1)!.focus()
+      await frame()
+      // The radios are one Tab stop.
+      const radio = p.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')!
+      expect(p.querySelectorAll('[role="radio"][tabindex="0"]')).toHaveLength(1)
+      const last = [...p.querySelectorAll<HTMLElement>('button:not([tabindex="-1"])')].at(-1)!
+      last.focus()
       const forward = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
-      radios.at(-1)!.dispatchEvent(forward)
+      last.dispatchEvent(forward)
       expect(forward.defaultPrevented).toBe(true)
-      expect(document.activeElement).toBe(radios[0])
+      expect(document.activeElement).toBe(radio)
       const back = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })
-      radios[0]!.dispatchEvent(back)
+      radio.dispatchEvent(back)
       expect(back.defaultPrevented).toBe(true)
-      expect(document.activeElement).toBe(radios.at(-1))
+      expect(document.activeElement).toBe(last)
     })
 
     it('time zone: combobox + listbox, arrows move the active option', async () => {

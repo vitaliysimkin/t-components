@@ -77,4 +77,24 @@ describe('TInput', () => {
     input.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(false)
   })
+
+  it('slots: buttons and text inside the frame, the suffix after the clear cross', () => {
+    const { container } = render(TInput, {
+      props: { modelValue: 'a', clearable: true },
+      slots: { prefix: 'in', suffix: '<button type="button">Next</button>' },
+    })
+    const wrapper = container.querySelector('.t-input-wrapper')!
+    expect(wrapper.firstElementChild!.textContent!.trim()).toBe('in')
+    expect(wrapper.lastElementChild!.querySelector('button')).not.toBeNull()
+    expect(wrapper.lastElementChild!.previousElementSibling!.classList.contains('t-input-icon--clear')).toBe(true)
+  })
+
+  it('iconTone colours the icons', () => {
+    const color = (iconTone?: 'danger' | 'neutral') =>
+      render(TInput, { props: { prefixIcon: 'system-uicons:search', iconTone } }).container
+        .querySelector<HTMLElement>('.t-input-icon--prefix')!.getAttribute('style')
+    expect(color('danger')).toContain('var(--t-color-danger)')
+    expect(color('neutral')).toBeNull()
+    expect(color()).toBeNull()
+  })
 })

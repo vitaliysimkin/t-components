@@ -13,6 +13,7 @@ import TDropdown from './TDropdown.vue'
 import TButton from './TButton.vue'
 import TButtonGroup from './TButtonGroup.vue'
 import TInput from './TInput.vue'
+import TRadioGroup from './TRadioGroup.vue'
 import TTimePicker from './TTimePicker.vue'
 import TDatePicker from './TDatePicker.vue'
 import TTag from './TTag.vue'
@@ -198,7 +199,7 @@ const setDropdown = (key: string) => (el: Element | ComponentPublicInstance | nu
 const popId = (key: string) => `${uid}-pop-${key.replace(/:/g, '-')}`
 const tokenEl = (key: string) => document.querySelector<HTMLElement>(`[data-sched="${uid}"] [data-key="${key}"]`)
 
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 function onOpenChange(key: string, isOpen: boolean) {
   if (isOpen) {
@@ -295,10 +296,18 @@ function finishDraft(key: string) {
   if (part === 'cron') commitCron()
 }
 
+const calendarTexts = computed(() => ({
+  weekdayNames: msg.value.dayShort,
+  monthNames: msg.value.monthNames,
+  prevLabel: msg.value.previous,
+  nextLabel: msg.value.next,
+}))
+
 // ---- repeat -----------------------------------------------------------------------------------------------------------
 
 type RepeatOption = keyof TScheduleMessages['repeatOption']
 const REPEAT_OPTIONS: RepeatOption[] = ['daily', 'weekdays', 'weekly', 'everyNWeeks', 'monthly', 'everyNHours', 'everyNMinutes', 'cron']
+const repeatOptions = computed(() => REPEAT_OPTIONS.map((value) => ({ value, label: msg.value.repeatOption[value] })))
 
 function repeatOf(r: TScheduleRule): RepeatOption {
   switch (r.repeat) {
@@ -834,24 +843,14 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                     >
                       <!-- repeat -->
                       <template v-if="seg.part === 'repeat' && rule(seg.rule)">
-                        <div
-                          class="t-sched__options"
-                          role="radiogroup"
+                        <TRadioGroup
+                          class="t-sched__repeat"
+                          data-autofocus
                           :aria-label="msg.part.repeat"
-                        >
-                          <button
-                            v-for="opt in REPEAT_OPTIONS"
-                            :key="opt"
-                            type="button"
-                            role="radio"
-                            class="t-sched__option"
-                            :aria-checked="repeatOf(rule(seg.rule)!) === opt"
-                            :data-autofocus="repeatOf(rule(seg.rule)!) === opt ? '' : undefined"
-                            @click="setRepeat(seg.rule!, opt)"
-                          >
-                            {{ msg.repeatOption[opt] }}
-                          </button>
-                        </div>
+                          :options="repeatOptions"
+                          :model-value="repeatOf(rule(seg.rule)!)"
+                          @update:model-value="setRepeat(seg.rule!, $event)"
+                        />
                         <label
                           v-if="['everyNWeeks', 'everyNHours', 'everyNMinutes'].includes(repeatOf(rule(seg.rule)!))"
                           class="t-sched__row"
@@ -902,24 +901,14 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                           {{ msg.moveDayHint }}
                         </div>
                         <!-- A weekly clause has no repeat token: its repeat options are here. -->
-                        <div
+                        <TRadioGroup
                           v-if="isWeekly(rule(seg.rule))"
-                          class="t-sched__options"
-                          role="radiogroup"
+                          class="t-sched__repeat"
                           :aria-label="msg.part.repeat"
-                        >
-                          <button
-                            v-for="opt in REPEAT_OPTIONS"
-                            :key="opt"
-                            type="button"
-                            role="radio"
-                            class="t-sched__option"
-                            :aria-checked="repeatOf(rule(seg.rule)!) === opt"
-                            @click="setRepeat(seg.rule!, opt)"
-                          >
-                            {{ msg.repeatOption[opt] }}
-                          </button>
-                        </div>
+                          :options="repeatOptions"
+                          :model-value="repeatOf(rule(seg.rule)!)"
+                          @update:model-value="setRepeat(seg.rule!, $event)"
+                        />
                         <TButton
                           v-if="(value?.rules.length ?? 0) > 1 && rule(seg.rule)!.repeat === 'week'"
                           type="button"
@@ -1078,6 +1067,7 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                       <!-- start -->
                       <template v-else-if="seg.part === 'start' && value?.start">
                         <TDatePicker
+                          v-bind="calendarTexts"
                           :model-value="isoToDate(value.start)"
                           @update:model-value="setStart"
                         />
@@ -1102,6 +1092,7 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                           @update:model-value="setEndMode"
                         />
                         <TDatePicker
+                          v-bind="calendarTexts"
                           v-if="'until' in value.end"
                           :model-value="isoToDate(value.end.until)"
                           @update:model-value="setEndDate"
@@ -1144,6 +1135,7 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                           />
                         </div>
                         <TDatePicker
+                          v-bind="calendarTexts"
                           :model-value="null"
                           @update:model-value="toggleSkip"
                         />
@@ -1559,6 +1551,9 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
   color: var(--t-color-text);
   font-size: var(--t-font-size-default);
 }
+.t-sched__repeat {
+  align-self: stretch;
+}
 .t-sched__options {
   display: flex;
   flex-direction: column;
@@ -1578,10 +1573,6 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
 }
 .t-sched__option:hover {
   background: var(--t-color-hover);
-}
-.t-sched__option[aria-checked='true'] {
-  background: var(--t-color-accent-plain-bg);
-  font-weight: 600;
 }
 .t-sched__option:focus-visible {
   outline: 2px solid var(--t-color-accent);
