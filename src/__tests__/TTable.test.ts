@@ -363,9 +363,14 @@ describe('TTable', () => {
     expect(ids()).toEqual(['2', '3', '1'])
   })
 
-  it('row actions in the fixed layout: the column is never narrower than the buttons', async () => {
+  it('row actions in the fixed layout: the column is never narrower than the buttons, also in a window that zooms open', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
-    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 179.4 } as DOMRect)
+    // The window around it opens with a zoom: the rect is scaled, the layout width is not.
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 179.4 * 0.2 } as DOMRect)
+    const real = window.getComputedStyle.bind(window)
+    const style = vi.spyOn(window, 'getComputedStyle').mockImplementation((el) =>
+      el.classList.contains('t-table__row-actions') ? ({ width: '179.4px' } as CSSStyleDeclaration) : real(el)
+    )
     const wrapper = mount(TTable, {
       props: { columns, rows, rowKey: 'id', resizable: true, widths: { id: 60, name: 120, age: 60 } },
       slots: { 'row-actions': '<button>Open</button>' },
@@ -373,6 +378,7 @@ describe('TTable', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.find('col.t-table__col--actions').attributes('style')).toContain('width: 180px')
     rect.mockRestore()
+    style.mockRestore()
     vi.unstubAllGlobals()
   })
 })

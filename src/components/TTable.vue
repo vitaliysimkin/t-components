@@ -381,6 +381,9 @@ const tableStyle = computed(() => {
 })
 const colspan = computed(() => props.columns.length + (props.selectable ? 1 : 0) + (fixedLayout.value ? 1 : 0) + (slots['row-actions'] ? 1 : 0))
 
+/** Width in px with its fraction, untouched by a transform (a window that opens with a zoom), unlike getBoundingClientRect. */
+const layoutWidth = (el: Element) => parseFloat(getComputedStyle(el).width) || 0
+
 /** Fixed layout: the column of the row actions is as wide as the widest of them. */
 const actionsWidth = ref(0)
 function measureActions() {
@@ -388,7 +391,7 @@ function measureActions() {
   if (!boxes.length || isCards.value) return
   const cs = getComputedStyle(boxes[0]!.parentElement!)
   const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
-  actionsWidth.value = Math.ceil(Math.max(...boxes.map((b) => b.getBoundingClientRect().width)) + pad)
+  actionsWidth.value = Math.ceil(Math.max(...boxes.map(layoutWidth)) + pad)
 }
 const actionsStyle = computed(() => ({ width: fixedLayout.value && actionsWidth.value ? `${actionsWidth.value}px` : '1px' }))
 
@@ -424,9 +427,10 @@ function measureWidths() {
   body.insertBefore(copy, body.firstChild)
   const next: Record<string, number> = {}
   for (const th of Array.from(copy.querySelectorAll<HTMLElement>('th[data-column]'))) {
-    next[th.dataset.column!] = Math.ceil(th.getBoundingClientRect().width)
+    next[th.dataset.column!] = Math.ceil(layoutWidth(th))
   }
-  const select = copy.querySelector<HTMLElement>('.t-table__th--select')?.getBoundingClientRect().width ?? 0
+  const selectCell = copy.querySelector('.t-table__th--select')
+  const select = selectCell ? layoutWidth(selectCell) : 0
   copy.remove()
   // whole px, together exactly the box (the empty last column may have taken a share): the open columns get the
   // difference in proportion; nothing goes below its header
