@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import Icon from './TIcon.vue'
 import Checkbox from './TCheckbox.vue'
 import Pager from './TPager.vue'
+import Skeleton from './TSkeleton.vue'
 import { compareValues } from './compare'
 import type { TElementSize } from './types'
 
@@ -87,6 +88,7 @@ const props = withDefaults(
     frameless?: boolean
     /** When the slot `row-actions` is visible; `hover`: under the pointer, on focus and always on a touch screen. */
     rowActions?: 'always' | 'hover'
+    /** Accessible name of the skeleton shown while `loading`. */
     loadingText?: string
     emptyText?: string
     selectAllLabel?: string
@@ -738,9 +740,14 @@ function onResizeFit(column: TTableColumn<T>) {
               <td
                 :colspan="colspan"
                 class="t-table__state-cell"
+                :class="{ 'is-skeleton': !$slots.loading }"
               >
                 <slot name="loading">
-                  <span class="t-table__state-text">{{ props.loadingText }}</span>
+                  <Skeleton
+                    shape="table"
+                    :count="props.pageSize ? Math.min(props.pageSize, 8) : undefined"
+                    :label="props.loadingText"
+                  />
                 </slot>
               </td>
             </tr>
@@ -1217,12 +1224,17 @@ function onResizeFit(column: TTableColumn<T>) {
   font-size: var(--t-font-size-default);
 }
 
-/* Loading: the text pulses and a shimmer sweeps the row (shimmer hidden at reduced/off; both stop at off). */
-.t-table__state-row.is-loading .t-table__state-text {
-  animation: t-pulse calc(1.2s * var(--t-motion-scale)) ease-in-out infinite;
+/* The bars start where the cells do (the skeleton row has its own padding). */
+.t-table__state-cell.is-skeleton {
+  padding: 0 calc(var(--t-space-3) - var(--t-space-2));
 }
 
-.t-table__state-row.is-loading .t-table__state-cell::after {
+.t-table__state-cell.is-skeleton :deep(.t-skeleton__row:last-child) {
+  border-bottom: none;
+}
+
+/* A slot `loading` without a skeleton: a shimmer sweeps the row (hidden at reduced/off). */
+.t-table__state-row.is-loading .t-table__state-cell:not(:has(.t-skeleton))::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1252,6 +1264,11 @@ function onResizeFit(column: TTableColumn<T>) {
   border: 0;
   border-radius: 0;
   background: transparent;
+}
+
+/* In a card the sticky header takes the fill of the card, not of the page. */
+.t-card--outline .t-table.is-frameless {
+  --t-table-ground: linear-gradient(var(--t-color-surface), var(--t-color-surface)), var(--t-color-app-bg);
 }
 
 /* One line. Outside the fixed layout the cell needs a limit: the width of its column, else 20rem. */
