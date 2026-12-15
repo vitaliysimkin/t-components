@@ -48,4 +48,35 @@ describe('TAvatar', () => {
     const { container } = render(TAvatar, { props: { size: 'large' } })
     expect(container.querySelector('.t-avatar--large')).not.toBeNull()
   })
+
+  it('takes a size in px and the new named sizes', async () => {
+    const { container, rerender } = render(TAvatar, { props: { name: 'A', size: 52 } })
+    const el = container.querySelector<HTMLElement>('.t-avatar')!
+    expect(el.style.getPropertyValue('--t-avatar-size')).toBe('52px')
+    await rerender({ size: 'xlarge' })
+    expect(el.style.getPropertyValue('--t-avatar-size')).toBe('')
+    expect(el.classList).toContain('t-avatar--xlarge')
+  })
+
+  it('takes a colour and an icon', () => {
+    const { container } = render(TAvatar, { props: { name: 'Team', color: 'rgb(1, 2, 3)', icon: 'ticon:folder' } })
+    const el = container.querySelector<HTMLElement>('.t-avatar')!
+    expect(el.classList).toContain('t-avatar--color')
+    expect(el.style.getPropertyValue('--t-avatar-color')).toBe('rgb(1, 2, 3)')
+    expect(el.querySelector('[data-icon="ticon:folder"]')).not.toBeNull()
+    expect(text(container)).toBe('')
+  })
+
+  it('shows ? in a ring for an unknown person', () => {
+    const { container } = render(TAvatar, { props: { name: 'Ann Lee', src: 'a.png', tone: 'unknown' } })
+    expect(text(container)).toBe('?')
+    expect(container.querySelector('.t-avatar--unknown')).not.toBeNull()
+  })
+
+  it('loads the image lazily only when asked', async () => {
+    const { container, rerender } = render(TAvatar, { props: { src: 'a.png' } })
+    expect(container.querySelector('img')!.getAttribute('loading')).toBeNull()
+    await rerender({ lazy: true })
+    expect(container.querySelector('img')!.getAttribute('loading')).toBe('lazy')
+  })
 })

@@ -148,7 +148,6 @@ const handleClear = () => {
   height: var(--t-input-height);
   cursor: text;
   border-radius: var(--t-input-radius);
-  border: 1px solid var(--t-color-border);
   background-color: var(--t-color-surface);
   transition: all 0.15s ease;
   box-sizing: border-box;
@@ -157,13 +156,8 @@ const handleClear = () => {
   flex-direction: row;
 }
 
-.t-input-wrapper:focus-within {
-  border-color: var(--t-color-accent);
-}
-
-/* Focus ring is a pseudo-element; it appears without animation. */
-.t-input-wrapper::before,
-.t-input-wrapper::after {
+/* The border, hover, focus, error and disabled looks are in styles/base.css. */
+.t-input-wrapper::before {
   content: '';
   position: absolute;
   inset: -1px;
@@ -172,31 +166,10 @@ const handleClear = () => {
   pointer-events: none;
 }
 
-.t-input-wrapper::after {
-  box-shadow: 0 0 0 3px var(--t-color-focus-ring);
-}
-
-.t-input-wrapper:focus-within::after {
-  opacity: 1;
-}
-
 .t-input-wrapper:has(.t-input:disabled),
 .t-input-wrapper[data-disabled] {
-  opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
-}
-
-.t-input-wrapper[data-error] {
-  border-color: var(--t-color-danger);
-}
-
-.t-input-wrapper[data-error]:focus-within {
-  border-color: var(--t-color-danger);
-}
-
-.t-input-wrapper[data-error]:focus-within::after {
-  box-shadow: 0 0 0 3px var(--t-color-danger-plain-bg);
 }
 
 /* Error appears: a danger ring spreads out once and fades. */

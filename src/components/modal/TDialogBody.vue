@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
+import TBanner from '../TBanner.vue'
 import TButton from '../TButton.vue'
 
 /** Width of the dialog: 460, 560 or 880px, never wider than the screen. */
@@ -15,7 +16,7 @@ export interface TDialogBodyProps {
   busy?: boolean
   /** The main button is off (the form is not filled in yet) */
   submitDisabled?: boolean
-  /** Error text at the bottom, on the left of the buttons */
+  /** Error text in a banner at the bottom, right above the buttons */
   error?: string
   /** The main button is red (removal) */
   danger?: boolean
@@ -57,7 +58,7 @@ const onSubmit = (e: Event) => {
 <template>
   <form
     class="t-dialog-body"
-    :class="[`t-dialog-body--${size}`, { 't-dialog-body--compact': compact }]"
+    :class="[`t-dialog-body--${size}`, { 't-dialog-body--compact': compact, 'has-error': error }]"
     novalidate
     :aria-busy="busy || undefined"
     @submit="onSubmit"
@@ -68,43 +69,48 @@ const onSubmit = (e: Event) => {
     >
       <slot />
     </div>
-    <footer
-      v-if="$slots.footer || $slots.start || $slots.more || submitText || cancelText || error"
-      class="t-dialog-body__footer"
-    >
-      <span
+    <div class="t-dialog-body__bottom">
+      <div
         v-if="error"
         class="t-dialog-body__error"
-        role="alert"
-      >{{ error }}</span>
-      <slot name="footer">
-        <div
-          v-if="$slots.start"
-          class="t-dialog-body__start"
-        >
-          <slot name="start" />
-        </div>
-        <TButton
-          v-if="cancelText"
-          type="button"
-          :mode="compact ? 'plain' : 'filled'"
-          :disabled="busy"
-          @click="emit('cancel')"
-        >
-          {{ cancelText }}
-        </TButton>
-        <slot name="more" />
-        <TButton
-          v-if="submitText"
-          type="submit"
-          :variant="danger ? 'danger' : 'accent'"
-          :class="{ 'is-loading': busy }"
-          :disabled="busy || submitDisabled"
-        >
-          {{ submitText }}
-        </TButton>
-      </slot>
-    </footer>
+      >
+        <TBanner tone="danger">
+          {{ error }}
+        </TBanner>
+      </div>
+      <footer
+        v-if="$slots.footer || $slots.start || $slots.more || submitText || cancelText"
+        class="t-dialog-body__footer"
+      >
+        <slot name="footer">
+          <div
+            v-if="$slots.start"
+            class="t-dialog-body__start"
+          >
+            <slot name="start" />
+          </div>
+          <TButton
+            v-if="cancelText"
+            type="button"
+            :mode="compact ? 'plain' : 'filled'"
+            :disabled="busy"
+            @click="emit('cancel')"
+          >
+            {{ cancelText }}
+          </TButton>
+          <slot name="more" />
+          <TButton
+            v-if="submitText"
+            type="submit"
+            :variant="danger ? 'danger' : 'accent'"
+            :class="{ 'is-loading': busy }"
+            :disabled="busy || submitDisabled"
+          >
+            {{ submitText }}
+          </TButton>
+        </slot>
+      </footer>
+    </div>
   </form>
 </template>
 
@@ -134,19 +140,19 @@ const onSubmit = (e: Event) => {
 }
 
 .t-dialog-body__error {
-  flex: 1 1 10rem;
-  min-width: 0;
-  color: var(--t-color-danger);
-  font-size: var(--t-font-size-small);
+  padding: var(--t-space-2) var(--t-space-4) var(--t-space-4);
   overflow-wrap: anywhere;
 }
 
 /* Stays at the bottom while the content scrolls under it. */
-.t-dialog-body__footer {
+.t-dialog-body__bottom {
   position: sticky;
   bottom: 0;
   z-index: 1;
   background: var(--t-color-surface);
+}
+
+.t-dialog-body__footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -170,5 +176,10 @@ const onSubmit = (e: Event) => {
 .t-dialog-body--compact .t-dialog-body__footer {
   padding: 0 var(--t-space-4) var(--t-space-4);
   border-top: 0;
+}
+
+/* The space over the banner belongs to the fixed part, so the scrolled content does not touch it. */
+.t-dialog-body.has-error .t-dialog-body__content {
+  padding-bottom: var(--t-space-1);
 }
 </style>

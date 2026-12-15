@@ -845,6 +845,7 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                       <template v-if="seg.part === 'repeat' && rule(seg.rule)">
                         <TRadioGroup
                           class="t-sched__repeat"
+                          manual
                           data-autofocus
                           :aria-label="msg.part.repeat"
                           :options="repeatOptions"
@@ -904,6 +905,7 @@ const tokenLabel = (seg: Extract<TScheduleSegment, { kind: 'token' }>) =>
                         <TRadioGroup
                           v-if="isWeekly(rule(seg.rule))"
                           class="t-sched__repeat"
+                          manual
                           :aria-label="msg.part.repeat"
                           :options="repeatOptions"
                           :model-value="repeatOf(rule(seg.rule)!)"

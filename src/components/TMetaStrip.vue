@@ -10,9 +10,13 @@ export type TMetaStripItem =
 
 export interface TMetaStripProps {
   items: TMetaStripItem[]
+  /** Text of a `time` item. */
+  formatTime?: (value: string) => string
 }
 
-defineProps<TMetaStripProps>()
+withDefaults(defineProps<TMetaStripProps>(), {
+  formatTime: (value: string) => new Date(value).toLocaleString(),
+})
 </script>
 
 <template>
@@ -43,7 +47,7 @@ defineProps<TMetaStripProps>()
       <time
         v-else-if="item.kind === 'time'"
         :datetime="item.value"
-      >{{ new Date(item.value).toLocaleString() }}</time>
+      >{{ formatTime(item.value) }}</time>
       <span v-else>{{ item.label }}</span>
     </template>
   </div>

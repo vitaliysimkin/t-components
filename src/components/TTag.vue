@@ -2,18 +2,30 @@
   <span 
     class="t-tag" 
     :class="[
-      `t-tag--${variant}`,
+      `t-tag--${tone ? TONE_CLASS[tone] : variant}`,
       `t-tag--${size}`,
-      { 't-tag--removable': removable, 't-tag--pop': pop }
+      {
+        't-tag--removable': removable,
+        't-tag--pop': pop,
+        't-tag--dashed': outline === 'dashed',
+        't-tag--overlay': overlay,
+      }
     ]"
     @animationend.self="pop = false"
   >
+    <TDot
+      v-if="dot || pulse"
+      class="t-tag__dot"
+      :class="{ 't-tag__dot--inherit': !tone }"
+      :tone="tone"
+      :pulse="pulse"
+    />
     <slot>{{ label }}</slot>
     <button 
       v-if="removable" 
       class="t-tag__remove"
       type="button"
-      aria-label="Remove tag"
+      :aria-label="removeLabel"
       @click="$emit('remove')"
     >
       ×
@@ -23,12 +35,26 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import TDot from './TDot.vue'
+import type { TTone } from './types'
 
 export interface TTagProps {
   label?: string
   variant?: 'gray' | 'blue' | 'red' | 'green' | 'teal' | 'yellow' | 'orange'
-  size?: 'small' | 'medium' | 'large'
+  /** Colour by meaning; wins over `variant`. */
+  tone?: TTone
+  size?: 'mini' | 'small' | 'medium' | 'large'
+  /** `dashed`: a dashed edge without a fill. */
+  outline?: 'dashed'
+  /** A dot of the tone before the text. */
+  dot?: boolean
+  /** The dot blinks ("live"). */
+  pulse?: boolean
+  /** For text over a picture or a video. */
+  overlay?: boolean
   removable?: boolean
+  /** `aria-label` of the remove button. */
+  removeLabel?: string
 }
 
 export interface TTagEmits {
@@ -38,14 +64,24 @@ export interface TTagEmits {
 const props = withDefaults(defineProps<TTagProps>(), {
   variant: 'gray',
   size: 'medium',
-  removable: false
+  removable: false,
+  removeLabel: 'Remove tag'
 })
+
+const TONE_CLASS: Record<TTone, string> = {
+  neutral: 'gray',
+  accent: 'accent',
+  info: 'blue',
+  success: 'green',
+  warning: 'yellow',
+  danger: 'red'
+}
 
 defineEmits<TTagEmits>()
 
-// Status change (variant) briefly pops the tag; animationend re-arms it.
+// Status change (variant, tone) briefly pops the tag; animationend re-arms it.
 const pop = ref(false)
-watch(() => props.variant, () => { pop.value = true })
+watch(() => [props.variant, props.tone], () => { pop.value = true })
 </script>
 
 <style scoped>
@@ -70,6 +106,12 @@ watch(() => props.variant, () => { pop.value = true })
 }
 
 /* Sizes */
+.t-tag--mini {
+  padding: 0 var(--t-space-1);
+  font-size: var(--t-font-size-micro);
+  line-height: 1.4;
+}
+
 .t-tag--small {
   padding: 2px 6px;
   font-size: 11px;
@@ -122,6 +164,27 @@ watch(() => props.variant, () => { pop.value = true })
 .t-tag--orange {
   color: var(--t-color-tag-orange);
   background: var(--t-color-tag-orange-bg);
+}
+
+.t-tag--accent {
+  color: var(--t-color-accent);
+  background: var(--t-color-accent-plain-bg);
+}
+
+.t-tag--dashed {
+  outline: 1px dashed currentColor;
+  outline-offset: -1px;
+  background: transparent;
+}
+
+/* Over a picture the colours do not follow the theme. */
+.t-tag--overlay {
+  color: #fff;
+  background: rgb(0 0 0 / 0.62);
+}
+
+.t-tag__dot--inherit {
+  background: currentColor;
 }
 
 /* Remove button */

@@ -35,7 +35,7 @@ const props = withDefaults(
     /** The main button is red, without the icon of `variant="danger"` */
     danger?: boolean
     busy?: boolean
-    /** Error text on the left of the buttons */
+    /** Error text in a banner above the buttons */
     error?: string
     /** When true, the cancel button is hidden (alert mode) */
     alertMode?: boolean

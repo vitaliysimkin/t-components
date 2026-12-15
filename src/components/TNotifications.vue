@@ -23,7 +23,7 @@
             v-if="closable"
             class="t-notification__close"
             type="button"
-            aria-label="Dismiss"
+            :aria-label="dismissLabel"
             @click.stop="dismiss(n.id)"
           >
             ×
@@ -48,9 +48,12 @@ type Placement = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
 withDefaults(defineProps<{
   placement?: Placement
   closable?: boolean
+  /** `aria-label` of the close button. */
+  dismissLabel?: string
 }>(), {
   placement: 'top-right',
   closable: true,
+  dismissLabel: 'Dismiss',
 })
 
 const { items, dismiss } = useNotifications()
@@ -123,6 +126,7 @@ function handleClick(n: Notification): void {
   background: color-mix(in srgb, var(--t-color-warning-plain-bg), var(--t-color-surface));
   border-color: color-mix(in srgb, var(--t-color-warning) 35%, var(--t-color-border));
 }
+.t-notification--danger,
 .t-notification--error {
   background: color-mix(in srgb, var(--t-color-danger-plain-bg), var(--t-color-surface));
   border-color: color-mix(in srgb, var(--t-color-danger) 35%, var(--t-color-border));

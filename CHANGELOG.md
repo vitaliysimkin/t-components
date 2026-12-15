@@ -18,7 +18,7 @@
 - `TMenu` — рядки меню для панелі `TDropdown`: `items` (`TMenuItem`: `id`, `label`, `icon`, `dot`, `hint`, `selected`, `disabled`, `danger`, `separator`, `children`), подія `select`, `selectable` (вибір одного пункту, з `multiple` — кількох), підменю на місці меню з рядком «назад» (`backLabel`), слот `item`, `ariaLabel`; стрілки, Home і End.
 - `TDropdown` — проп `block` (на всю ширину контейнера); стрілки на кнопці переводять фокус у відкрите `TMenu`.
 - `TActionBar` — проп `moreLabel` (`aria-label` кнопки «⋯», за замовчуванням `More`).
-- `TDialogBody` — вміст діалогу з одним рядком кнопок: `size` (`small` 460, `medium` 560, `large` 880 px), `submitText`, `cancelText`, `busy`, `submitDisabled`, `error` (внизу, ліворуч від кнопок), `danger`, `compact`; слоти `default`, `footer`, `start`, `more`. Enter у полі надсилає форму.
+- `TDialogBody` — вміст діалогу з одним рядком кнопок: `size` (`small` 460, `medium` 560, `large` 880 px), `submitText`, `cancelText`, `busy`, `submitDisabled`, `error` (банер `TBanner` внизу, одразу над кнопками), `danger`, `compact`; слоти `default`, `footer`, `start`, `more`. Enter у полі надсилає форму.
 - `TDrawer` — вікно по центру поверх сторінки: `title`, `subtitle`, `width`, `closeLabel`, `closeHint`; слоти `head`, `subtitle`, `default`, `footer`; подія `close`.
 - `TModalBox` — слоти `title-extra` і `header-actions` (у `modalManager.openModal` — компоненти `titleExtra`, `headerActions`); назви кнопок вікна `closeLabel`, `minimizeLabel`, `restoreLabel` (також у `TModalBoxHost`).
 - `TConfirmDialog` — `subject`, `details`, `requireText`, `requireLabel`, `requireHint`, `danger`, `busy`, `error`, слоти `default` і `start`; перші пʼять приймає і `useDialog().confirm`.
@@ -26,10 +26,28 @@
 - `TToggleButton`: одна кнопка на два стани; показує іконку й слово поточного стану, підказка каже, що зробить клік.
 - `TLink`: акцентне посилання (`to` або `href`, `external`, `icon`).
 - `TButtonGroup`: `tone` в опції (колір, коли її вибрано); стрілки, Home і End переходять між опціями, в одиночному виборі разом зі значенням.
-- `TRadioGroup` — вибір одного або (`multiple`) кількох значень: `options` (`TRadioOption`: `value`, `label`, `description`, `mark`, `disabled`), `variant` (`list`, `tile`), `ariaLabel`, `disabled`, слот `option`. Стрілки переводять фокус, Space і Enter вибирають; клік по вибраному надсилає те саме значення ще раз.
+- `TRadioGroup` — вибір одного або (`multiple`) кількох значень: `options` (`TRadioOption`: `value`, `label`, `description`, `mark`, `disabled`), `variant` (`list`, `tile`), `ariaLabel`, `disabled`, слот `option`. Вибір одного: стрілки, Home і End змінюють значення, з `manual` лише переводять фокус (вибирають Space, Enter і клік); у `TFormField` без `ariaLabel` бере його підпис і помилку; клік по вибраному надсилає те саме значення ще раз.
 - `TInput` — слоти `prefix` і `suffix` (текст і кнопки всередині рамки), проп `iconTone` (колір іконок).
 - `TTextarea` — проп `frameless` (без рамки й тла).
 - `TSwitch` — проп `block` (на всю ширину, підпис і перемикач по краях).
+- `TDot` — крапка стану: `tone`, `pulse`, `size`, `label`.
+- `TAvatarGroup` — стопка аватарів: `items`, `max` (решта — «+N»), `size`.
+- `TSkeleton` — заглушка на час завантаження: `shape` (`blocks`, `grid`, `list`, `table`, `form`), `count`, `label`.
+- `TBanner` — смуга попередження: `tone`, `dismissible`, `dismissLabel`, слоти `default` і `action`, подія `dismiss`.
+- `TDescriptionList` — список «назва: значення»: `items`, `layout` (`columns`, `ends`), `striped`, `size`, слоти `label`, `value`, `default`.
+- `TStat` — число з підписом (`size`, слот `trend`); `TMeter` — смужка з `value`, `max`, `tone` або кількома `parts`.
+- `TSteps` — кроки: стани `pending`, `active`, `done`, `failed`, `skipped`, `variant` (`pills`, `list`, `dots`), `stateLabels`.
+- `TSectionTitle` — заголовок розділу: `level` (`block`, `part`, `label`), `tag`, слот `actions`.
+- `TSaveBar` — смуга збереження: `dirty`, `busy`, `error`, `count`, `saveLabel`, `discardLabel`, `statusText`, події `save` і `discard`.
+- `TAvatar` — `size` числом, `mini`, `xlarge`; `color`, `tone="unknown"`, `icon`, `lazy`, слот замість ініціалів.
+- `TTag` — `tone`, `outline="dashed"`, `dot`, `pulse`, `overlay`, `size="mini"`, `removeLabel`.
+- `TEmpty` — `title`, `tone`, `retry` (подія `retry`), `retryLabel`, `inline`, `compact`.
+- `TCard` — `variant` (`outline`, `island`, `plain`), `padding` (`none`, `small`, `default`), слоти `title` і `actions`; тінь `island` задає `--t-island-shadow`.
+- `TMetaStrip` — `formatTime`.
+- `TNotifications` — `dismissLabel`; `useNotifications().danger()` і вид `danger` (`error` — його синонім).
+- `TNavList`: бічний список переходів із рядком, як у `TSidebar`: `items`, `active` (без нього вирішує поточний маршрут), `groups`, слот `item`, подія `select`.
+- `isNavItemActive` і тип `TNavItem`: одна перевірка активного пункту для `TSidebar`, `TBottomNav` і `TNavList`.
+- `TSplitPane`: `unit="ratio"` (частка 0..1 замість px), `scroll="page"` (панелі прокручуються разом зі сторінкою, ручка лишається у вікні), `variant="hidden"` (межу видно лише під курсором, у фокусі й під час перетягування).
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
@@ -42,13 +60,17 @@
 - `TLogView`: перемикачі пошуку на `TToggleButton`.
 - `TInput`, `TTextarea`: текст помилки того самого розміру, що в `TFormField`.
 - `TCodeEditor`: підпис малює `TFormField`.
-- `TScheduleSentence`: вибір повтору на `TRadioGroup`; кружечки — одна зупинка Tab.
+- `TScheduleSentence`: вибір повтору на `TRadioGroup`; кружечки — одна зупинка Tab, стрілки, Home і End переводять фокус, вибирають Space, Enter і клік.
 - `TScheduleSentence`: календарі беруть дні, місяці й назви стрілок із `locale` і `messages` (`monthNames`, `previous`, `next`).
+- `TSidebar`: типові тексти `toggleLabel` англійською (`Expand`, `Collapse`, `Pin`); застосунки без платформи мають передати свої.
+- `TSidebar`: шпилька на `TToggleButton`.
+- Вкладений `TSplitPane` не має відступу й тла, а панель, яку він заповнює, — рамки.
 
 ### Fixed
 - `TDropdown` — Escape закриває лише останню відкриту панель і не доходить до діалогу під нею; фокус із панелі повертається на кнопку.
 - `TModalBox`: дотик до кнопок у шапці вікна спрацьовує на сенсорному екрані.
 - `TLogPane` відкривається на останньому рядку.
+- `TSplitPane`: вкладений роздільник більше не бере розмір, напрям і підсвічування зовнішнього.
 
 ## [1.14.0] - 2026-12-11
 

@@ -579,6 +579,22 @@ describe('TScheduleSentence', () => {
       expect(document.activeElement).toBe(last)
     })
 
+    it.each([
+      ['repeat:0', weekdays(), 'Every day'],
+      ['days:0', { rules: [{ repeat: 'week', every: 1, days: [1], times: ['10:00'] }], timeZone: KYIV } as TScheduleValue, 'Every day'],
+    ])('%s: arrows, Home and End only move the focus, a click chooses', async (key, modelValue, first) => {
+      const { emitted, last } = mount({ modelValue })
+      const p = await openToken(key)
+      const checked = p.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')!
+      checked.focus()
+      for (const k of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home']) await fireEvent.keyDown(document.activeElement!, { key: k })
+      expect(document.activeElement!.textContent!.trim()).toBe(first)
+      expect(checked.getAttribute('aria-checked')).toBe('true')
+      expect(emitted).toEqual([])
+      await fireEvent.click(document.activeElement!)
+      expect(last()!.rules[0]).toMatchObject({ repeat: 'week', days: [0, 1, 2, 3, 4, 5, 6] })
+    })
+
     it('time zone: combobox + listbox, arrows move the active option', async () => {
       const { last } = mount({ timeZones: ['UTC', 'Europe/London', KYIV] })
       const p = await openToken('timeZone')

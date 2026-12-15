@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { render, fireEvent } from '@testing-library/vue'
-import { nextTick } from 'vue'
 import TRadioGroup from '../components/TRadioGroup.vue'
 
 const options = [
@@ -41,19 +40,40 @@ describe('TRadioGroup', () => {
     expect(emitted('update:modelValue')).toEqual([[['b', 'a']], [[]]])
   })
 
-  it('is one Tab stop; the arrows move the focus past disabled options without choosing', async () => {
+  it('is one Tab stop; arrows, Home and End move past disabled options and choose', async () => {
     const { emitted, items } = setup()
     expect(items.map((i) => i.tabIndex)).toEqual([-1, 0, -1, -1])
     items[1]!.focus()
-    await fireEvent.keyDown(items[1]!, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(items[3])
+    for (const [at, key, to] of [[1, 'ArrowDown', 3], [3, 'ArrowRight', 0], [0, 'ArrowUp', 3], [3, 'Home', 0], [0, 'End', 3]] as const) {
+      await fireEvent.keyDown(items[at]!, { key })
+      expect(document.activeElement).toBe(items[to])
+    }
+    expect(emitted('update:modelValue')).toEqual([['d'], ['a'], ['d'], ['a'], ['d']])
+  })
+
+  it('manual: the arrows, Home and End only move the focus, a click chooses', async () => {
+    const { emitted, items } = setup({ manual: true })
+    items[1]!.focus()
+    for (const [at, key, to] of [[1, 'ArrowDown', 3], [3, 'Home', 0], [0, 'End', 3]] as const) {
+      await fireEvent.keyDown(items[at]!, { key })
+      expect(document.activeElement).toBe(items[to])
+    }
     expect(items.map((i) => i.tabIndex)).toEqual([-1, -1, -1, 0])
-    await fireEvent.keyDown(items[3]!, { key: 'ArrowRight' })
+    expect(emitted('update:modelValue')).toBeUndefined()
+    await fireEvent.click(items[3]!)
+    expect(emitted('update:modelValue')).toEqual([['d']])
+  })
+
+  it('multiple: the arrows change nothing', async () => {
+    const { emitted, items } = setup({ multiple: true, modelValue: [] })
+    items[0]!.focus()
+    await fireEvent.keyDown(items[0]!, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(items[0])
     expect(emitted('update:modelValue')).toBeUndefined()
-    items[0]!.blur()
-    await nextTick()
-    expect(items[1]!.tabIndex).toBe(0)
+  })
+
+  it('disabled: no option can be chosen', () => {
+    expect(setup({ disabled: true }).items.every((i) => i.disabled)).toBe(true)
   })
 
   it('without a value the first enabled option takes Tab', () => {

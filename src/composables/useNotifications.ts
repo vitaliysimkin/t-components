@@ -1,6 +1,8 @@
 import { ref, readonly, type Ref } from 'vue'
+import type { TStatusTone } from '../components/types'
 
-export type NotificationKind = 'info' | 'success' | 'warning' | 'error'
+/** `error` is a synonym of `danger`. */
+export type NotificationKind = TStatusTone | 'error'
 
 export interface Notification {
   id: number
@@ -70,6 +72,7 @@ export function useNotifications() {
     info:    (text: string, timeoutMsOrOptions?: number | NotificationOptions) => push('info',    text, timeoutMsOrOptions),
     success: (text: string, timeoutMsOrOptions?: number | NotificationOptions) => push('success', text, timeoutMsOrOptions),
     warning: (text: string, timeoutMsOrOptions?: number | NotificationOptions) => push('warning', text, timeoutMsOrOptions),
+    danger:  (text: string, timeoutMsOrOptions?: number | NotificationOptions) => push('danger',  text, timeoutMsOrOptions),
     error:   (text: string, timeoutMsOrOptions?: number | NotificationOptions) => push('error',   text, timeoutMsOrOptions),
   }
 }

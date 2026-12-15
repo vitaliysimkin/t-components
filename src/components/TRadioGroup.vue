@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="V extends TRadioValue, M extends boolean = false">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, inject, ref, useTemplateRef } from 'vue'
+import { TFormFieldContextKey } from './TFormField.vue'
 
 export type TRadioValue = string | number | boolean
 
@@ -21,6 +22,8 @@ export interface TRadioGroupProps<V, M> {
   multiple?: boolean & M
   variant?: 'list' | 'tile'
   ariaLabel?: string
+  /** Single choice: the arrows, Home and End only move the focus; Space, Enter and a click choose */
+  manual?: boolean
   disabled?: boolean
 }
 
@@ -36,6 +39,11 @@ defineSlots<{
   option?: (p: { option: TRadioOption<V>; selected: boolean }) => unknown
 }>()
 
+// Without a name of its own the group belongs to the TFormField around it: label, hint, error.
+const context = inject(TFormFieldContextKey, null)
+const field = computed(() => (props.ariaLabel ? null : context))
+const hasError = computed(() => !!field.value?.error)
+
 const root = useTemplateRef<HTMLElement>('root')
 const chosen = computed(() => (props.multiple ? props.modelValue : [props.modelValue]) as (V | null)[])
 const isOn = (o: TRadioOption<V>) => chosen.value.includes(o.value)
@@ -45,7 +53,7 @@ function pick(o: TRadioOption<V>) {
   emit('update:modelValue', next as M extends true ? V[] : V)
 }
 
-// Radios are one Tab stop. The arrows only move the focus; Space and Enter choose.
+// Radios are one Tab stop; the arrows, Home and End choose, like in native radios, unless `manual`.
 const focused = ref(-1)
 const tabStop = computed(() => {
   if (props.options[focused.value]) return focused.value
@@ -54,23 +62,40 @@ const tabStop = computed(() => {
 })
 
 function onKeydown(e: KeyboardEvent) {
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
-  if (!step || props.multiple) return
-  const items = [...root.value!.querySelectorAll<HTMLElement>('.t-radio-group__option:not(:disabled)')]
-  const at = items.indexOf(e.target as HTMLElement)
-  if (at < 0) return
+  if (props.multiple || e.ctrlKey || e.metaKey || e.altKey) return
+  const buttons = [...root.value!.querySelectorAll<HTMLButtonElement>('.t-radio-group__option')]
+  const items = buttons.filter((b) => !b.disabled)
+  const at = items.indexOf(e.target as HTMLButtonElement)
+  const last = items.length - 1
+  const to = {
+    ArrowDown: at === last ? 0 : at + 1,
+    ArrowRight: at === last ? 0 : at + 1,
+    ArrowUp: at <= 0 ? last : at - 1,
+    ArrowLeft: at <= 0 ? last : at - 1,
+    Home: 0,
+    End: last,
+  }[e.key]
+  if (to === undefined || at < 0) return
   e.preventDefault()
-  items[(at + step + items.length) % items.length]!.focus()
+  const next = items[to]!
+  next.focus()
+  const option = props.options[buttons.indexOf(next)]!
+  if (!props.manual && !isOn(option)) pick(option)
 }
 </script>
 
 <template>
   <div
+    :id="field?.id"
     ref="root"
     class="t-radio-group"
-    :class="[`variant-${variant}`, { 'is-multiple': multiple }]"
+    :class="[`variant-${variant}`, { 'is-multiple': multiple, 'is-error': hasError }]"
     :role="multiple ? 'group' : 'radiogroup'"
     :aria-label="ariaLabel"
+    :aria-labelledby="field?.labelId"
+    :aria-describedby="field?.errorId ?? field?.descriptionId"
+    :aria-invalid="hasError || undefined"
+    :aria-required="(!multiple && field?.required) || undefined"
     :aria-disabled="disabled || undefined"
     @keydown="onKeydown"
     @focusout="focused = -1"
@@ -166,6 +191,9 @@ function onKeydown(e: KeyboardEvent) {
   border: 1px solid var(--t-field-edge);
   border-radius: 50%;
   background: var(--t-color-surface);
+}
+.is-error .t-radio-group__mark {
+  border-color: var(--t-color-danger);
 }
 [aria-checked='true'] > .t-radio-group__mark {
   border: 5px solid var(--t-color-accent);
