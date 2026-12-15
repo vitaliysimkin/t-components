@@ -37,7 +37,7 @@ describe('TSubList', () => {
 
   it('the empty text, the slots lead and cell', () => {
     const empty = make({ rows: [], emptyText: 'Немає' })
-    expect([empty.text(), empty.find('table').exists()]).toEqual(['Немає', false])
+    expect([empty.text(), empty.find('table').exists(), empty.find('.t-empty--compact').exists()]).toEqual(['Немає', false, true])
     const w = make({}, { lead: '<template #default="{ row }"><i>{{ row.id }}</i></template>', 'cell-n': '<template #default="{ row }"><b>#{{ row.n }}</b></template>' })
     expect(w.find('.t-table__tr').findAll('td').map((c) => c.text())).toEqual(['0Row 0', '#0'])
   })

@@ -17,6 +17,7 @@ const rows: Call[] = Array.from({ length: 4 }, (_, i) => ({
 }))
 const selection = ref<(string | number)[]>([1])
 const frameless = ref(false)
+const loading = ref(false)
 </script>
 
 <template>
@@ -24,6 +25,10 @@ const frameless = ref(false)
     <TSwitch
       v-model="frameless"
       label="frameless"
+    />
+    <TSwitch
+      v-model="loading"
+      label="loading"
     />
     <TTable
       v-model:selection="selection"
@@ -35,6 +40,7 @@ const frameless = ref(false)
       selectable
       row-actions="hover"
       :frameless="frameless"
+      :loading="loading"
     >
       <template #row-actions>
         <TButton

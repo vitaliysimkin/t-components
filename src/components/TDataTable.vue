@@ -6,7 +6,6 @@
 import { computed, isRef, onMounted, ref, useSlots, watch, type Ref, type Slots } from 'vue'
 import { compareValues } from './compare'
 import TTable, { type TTableColumn, type TTableSort } from './TTable.vue'
-import Button from './TButton.vue'
 import Empty from './TEmpty.vue'
 
 export interface TDataQuery {
@@ -40,7 +39,7 @@ const props = withDefaults(
     /** Columns can be resized (TTable `resizable`). */
     resizable?: boolean
     emptyText?: string
-    /** The error text; the message of the error follows it. */
+    /** The error text; the message of the error stands under it. */
     errorText?: string
     retryLabel?: string
   }>(),
@@ -192,19 +191,17 @@ const hasMore = computed(() => !!page.value?.hasMore)
       />
     </template>
     <template #empty>
-      <div
+      <Empty
         v-if="error"
         class="t-data-table__error"
-        role="alert"
-      >
-        <span>{{ errorText }}: {{ error }}</span>
-        <Button
-          size="small"
-          mode="ghost"
-          :label="retryLabel"
-          @click="refresh"
-        />
-      </div>
+        tone="danger"
+        compact
+        retry
+        :title="errorText"
+        :description="error"
+        :retry-label="retryLabel"
+        @retry="refresh"
+      />
       <slot
         v-else
         name="empty"
@@ -214,15 +211,3 @@ const hasMore = computed(() => !!page.value?.hasMore)
     </template>
   </TTable>
 </template>
-
-<style scoped>
-.t-data-table__error {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--t-space-2);
-  color: var(--t-color-danger);
-  font-size: var(--t-font-size-default);
-}
-</style>

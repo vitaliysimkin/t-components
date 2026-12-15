@@ -40,7 +40,7 @@ describe('TDataTable', () => {
     const source = vi.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValue({ items: rows, total: 3 })
     const w = make({ source, retryLabel: 'Повторити', loadingText: 'Чекайте' })
     await w.vm.$nextTick()
-    expect(w.find('.t-table__state-cell').text()).toBe('Чекайте')
+    expect(w.find('.t-table__state-cell .t-skeleton--table').attributes('aria-label')).toBe('Чекайте')
     await flushPromises()
     expect(w.find('.t-table__state-cell [role="alert"]').text()).toContain('503')
     await w.find('.t-table__state-cell button').trigger('click')

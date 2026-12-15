@@ -111,10 +111,6 @@ function open(row: T) {
   min-width: 0;
 }
 
-.t-sub-list__empty {
-  padding: var(--t-space-2) 0;
-}
-
 .t-sub-list__name {
   display: flex;
   align-items: center;
