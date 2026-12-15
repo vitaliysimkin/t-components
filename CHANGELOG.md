@@ -59,6 +59,11 @@
 - `TImageThumbs`: мініатюри зображень двох розмірів, з посиланням і кнопкою «прибрати».
 - `TMessageThread`: розмова бульбашками з автором, часом і стороною; вміст у слотах `body`, `footer`, `author`.
 - `TTree`: прапорці (`selectable="checkbox"`, `v-model:checkedKeys`, `isDisabled`; стан батька з дітей), слот `row` у кінці рядка, клавіатура (стрілки, Home, End, пробіл, Enter), `expandLabel` і `collapseLabel`.
+- `TFilterPill` — пігулка фільтра: `label`, `icon` або `dot`, `value`, `active`, `options`, `multiple`, `searchable`, `load` (пошук на сервері; `options` разом із ним — сталі рядки вгорі), `allLabel`, `summary`, `removable`, слот із власним вмістом.
+- `TPeriodPill` — фільтр періоду: готові періоди (`presets`, `default`) і «свій період» із календарем; значення `{ preset }` або `{ from, to }` (обидва дні включно), `formatDate`.
+- `TEntityPicker` — вибір пов'язаного запису: `mode` (`single`, `filter`, `multi`, `readonly`), `items` або `load`, `storageKey` (найчастіші вгорі), `create` (подія `create`), `avatarColor`.
+- `TSelect` — `multiple` (модель — масив), `summary`, `tags`, `removeLabel`; слоти `panel` (власний вміст панелі) і `value`; події `open` і `close`.
+- Пункти `TSelect` і `TFilterPill` — ключі `icon`, `dot`, `disabled`, `avatar` (фото, `''` — ініціали), `avatarColor`.
 
 ### Changed
 - `TDateInput`, `TTimeInput`, `TDateTimeInput`: типові тексти англійською (`DD.MM.YYYY`, `HH:mm`, `DD.MM.YYYY HH:mm`, `Done`). Застосунки без платформи мають передати свої `placeholder` і `doneLabel`.
@@ -89,6 +94,7 @@
 - `TSplitPane`: вкладений роздільник більше не бере розмір, напрям і підсвічування зовнішнього.
 - `TTable` — під закріпленою шапкою не просвічують рядки в наборах із прозорою поверхнею.
 - `TInput`: `id` стоїть лише на полі, а не ще й на обгортці, тому клік по підпису `TFormField` ставить фокус у поле.
+- `TSelect` — вибраний пункт не втрачає акцентного тла, коли він активний; у режимі `valueMode="value"` з `loadOptions` вибране зберігає підпис, коли наступна відповідь сервера його не містить.
 
 ## [1.14.0] - 2026-12-11
 

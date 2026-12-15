@@ -172,11 +172,11 @@ document.documentElement.dataset.tTheme = 'graphite'
 
 ## Компоненти (короткий перелік)
 
-Форми: `TButton`, `TButtonGroup`, `TToggleButton`, `TInput`, `TTextarea`, `TSelect`, `TSwitch`, `TTag`, `TDateInput`, `TTimeInput`, `TDateTimeInput`, `TTimePicker`, `TDatePicker`, `TCodeEditor`, `TCopyField`, `TCopyChip`.
+Форми: `TButton`, `TButtonGroup`, `TToggleButton`, `TInput`, `TTextarea`, `TSelect`, `TFilterPill`, `TPeriodPill`, `TEntityPicker`, `TRadioGroup`, `TSwitch`, `TTag`, `TDateInput`, `TTimeInput`, `TDateTimeInput`, `TTimePicker`, `TDatePicker`, `TCodeEditor`, `TCopyField`, `TCopyChip`, `TCopyButton`.
 
 Навігація / лейаут: `TLink`, `TTabs`, `TSidebar`, `TNavList`, `TBreadcrumbs`, `TDropdown`, `TMenu`, `TActionBar`, `TAppBar`, `TTooltip`, `TInfoTip`, `TSplitPane`, `TAvatar`, `TAvatarGroup`, `TMetaStrip`, `TSectionTitle`, `TSaveBar`.
 
-Стани й дані: `TDot`, `TEmpty`, `TSkeleton`, `TBanner`, `TDescriptionList`, `TStat`, `TMeter`, `TSteps`.
+Стани й дані: `TDot`, `TEmpty`, `TSkeleton`, `TBanner`, `TDescriptionList`, `TStat`, `TMeter`, `TSteps`, `TImageThumbs`, `TMessageThread`, `THighlight`.
 
 Таблиці: `TTable`, `TDataTable` (таблиця з джерелом даних: масив або асинхронна функція сторінки, колонки, пейджер, стани завантаження / порожньо / помилка, `refresh()`, збережені сортування й ширини під `storageKey`, `fill` — рядки прокручуються всередині, заголовок і пейджер на місці), `TPager` (нижній рядок списку), `TSubList` (список у картці на `TTable`). Рецепт таблиць у застосунках t-platform: [`docs/tables.md`](https://github.com/vitaliysimkin/t-platform/blob/main/ui/packages/ui/docs/tables.md) у t-platform.
 
@@ -188,7 +188,9 @@ document.documentElement.dataset.tTheme = 'graphite'
 
 Розклад: `TScheduleSentence` (з `@vitaliysimkin/t-components/schedule`, див. нижче).
 
-Оверлеї / сповіщення: `TModalBox`, `TModalBoxHost`, `TInputModalBox`, `TNotifications`.
+Оверлеї / сповіщення: `TModalBox`, `TModalBoxHost`, `TInputModalBox`, `TConfirmDialog`, `TPromptDialog`, `TDialogBody`, `TDrawer`, `TNotifications`.
+
+Функції: `formatValue`, `copyText`, `useScrollFade`, `compareValues`, `isNavItemActive`.
 
 Живі приклади кожного — в [playground](https://vitaliysimkin.github.io/t-components/).
 

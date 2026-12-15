@@ -74,6 +74,12 @@ describe('TSelect', () => {
     expect(items[0].classList.contains('t-select__item--selected')).toBe(true)
   })
 
+  it('the chosen option is selected and active when the list opens', async () => {
+    const { container } = render(TSelect, { props: { options: ['a', 'b'], modelValue: 'b' } })
+    await openSelect(container)
+    expect(document.querySelectorAll('.t-select__item')[1].className).toContain('t-select__item--selected t-select__item--active')
+  })
+
   it('option scoped slot renders custom content and receives correct slot props', async () => {
     const options = [
       { value: 'a', label: 'Alpha' },
@@ -193,5 +199,89 @@ describe('TSelect', () => {
     } finally {
       consoleError.mockRestore()
     }
+  })
+
+  describe('multiple', () => {
+    const options = ['a', 'b', 'c', 'd'].map(value => ({ value, label: value.toUpperCase() }))
+    const mount = async (props: Record<string, unknown>) => {
+      const sent: unknown[] = []
+      const { container, rerender } = render(TSelect, {
+        props: { options, multiple: true, valueMode: 'value', ...props, 'onUpdate:modelValue': (v: unknown) => sent.push(v) } as never,
+      })
+      await openSelect(container)
+      return { container, rerender, sent, input: container.querySelector('input') as HTMLInputElement, rows: () => [...document.querySelectorAll('.t-select__item')] }
+    }
+
+    it('adds and removes values, the list stays open, the chosen have a check mark', async () => {
+      const { sent, rows } = await mount({ modelValue: ['a'] })
+      expect(rows().map(x => !!x.querySelector('.t-select__check'))).toEqual([true, false, false, false])
+      await fireEvent.click(rows()[1])
+      await fireEvent.click(rows()[0])
+      expect(sent).toEqual([['a', 'b'], []])
+      expect(rows()).toHaveLength(4)
+    })
+
+    it('the field: the labels, from three on the summary', async () => {
+      const { input, rerender } = await mount({ modelValue: ['a', 'b'], summary: (n: number) => `${n} of them` })
+      expect(input.value).toBe('A, B')
+      await rerender({ modelValue: ['a', 'b', 'c'] })
+      expect(input.value).toBe('3 of them')
+    })
+
+    it('valueMode "option" sends the options', async () => {
+      const { sent, rows } = await mount({ valueMode: 'option', modelValue: [options[0]] })
+      await fireEvent.click(rows()[2])
+      expect(sent).toEqual([[options[0], options[2]]])
+    })
+
+    it('tags: the cross and Backspace in an empty search remove, clear empties', async () => {
+      const { container, input, sent } = await mount({ modelValue: ['a', 'b'], tags: true, searchable: true, clearable: true, removeLabel: 'Drop' })
+      const tags = container.querySelectorAll('.t-tag')
+      expect([...tags].map(x => x.textContent?.replace('×', '').trim())).toEqual(['A', 'B'])
+      await fireEvent.click(tags[0].querySelector('[aria-label="Drop"]')!)
+      await fireEvent.keyDown(input, { key: 'Backspace' })
+      await fireEvent.click(container.querySelector('.t-select__clear')!)
+      expect(sent).toEqual([['b'], ['a'], []])
+    })
+  })
+
+  it('panel replaces the list and gets close; value is the closed field; open and close are sent', async () => {
+    const events: string[] = []
+    const { container } = render(TSelect, {
+      props: { onOpen: () => events.push('open'), onClose: () => events.push('close') } as never,
+      slots: {
+        value: () => h('i', 'Chosen'),
+        panel: ({ close }: { close: () => void }) => h('button', { class: 'own', onClick: close }, 'Done'),
+      } as never,
+    })
+    expect(container.querySelector('i')?.textContent).toBe('Chosen')
+    await openSelect(container)
+    expect(document.querySelector('.t-select__list')).toBeNull()
+    await fireEvent.click(document.querySelector('.own')!)
+    expect(document.querySelector('.own')).toBeNull()
+    expect(events).toEqual(['open', 'close'])
+  })
+
+  it('an option with avatar or avatarColor has a face in place of the icon; a disabled one is not chosen', async () => {
+    const sent: unknown[] = []
+    const { container } = render(TSelect, {
+      props: {
+        options: [
+          { value: 1, label: 'Ann Lee', avatar: '/a.png', icon: 'ticon:info' },
+          { value: 2, label: 'Bob Ray', avatarColor: 'red' },
+          { value: 3, label: 'Cid', dot: 'success', disabled: true },
+        ],
+        'onUpdate:modelValue': (v: unknown) => sent.push(v),
+      },
+    })
+    await openSelect(container)
+    const rows = [...document.querySelectorAll('.t-select__item')]
+    expect(rows[0].querySelector('.t-avatar img')?.getAttribute('src')).toBe('/a.png')
+    expect(rows[0].querySelector('.t-select__icon')).toBeNull()
+    expect(rows[1].querySelector('.t-avatar')?.textContent).toBe('BR')
+    expect((rows[1].querySelector('.t-avatar') as HTMLElement).style.getPropertyValue('--t-avatar-color')).toBe('red')
+    expect(rows[2].querySelector('.t-dot--success')).not.toBeNull()
+    await fireEvent.click(rows[2])
+    expect(sent).toEqual([])
   })
 })
