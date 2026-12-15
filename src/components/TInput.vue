@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { computed, ref } from 'vue'
 import Icon from './TIcon.vue'
 import type { TElementSize, TTone } from './types'
 
@@ -39,10 +39,6 @@ defineSlots<{
   suffix?: () => unknown
 }>()
 
-// The attributes go to the root and to the input; the id only to the input, so that a label finds it.
-const attrs = useAttrs()
-const rootAttrs = computed(() => ({ ...attrs, id: undefined }))
-
 const inputRef = ref<HTMLInputElement | null>(null)
 
 const hasError = computed(() => props.error !== false && props.error !== '' && props.error !== undefined)
@@ -64,9 +60,10 @@ const handleClear = () => {
 </script>
 
 <template>
+  <!-- The attributes go to the root and to the input; the id only to the input, so that a label finds it. -->
   <div
     class="t-input-root"
-    v-bind="rootAttrs"
+    v-bind="{ ...$attrs, id: undefined }"
   >
     <div
       class="t-input-wrapper"
