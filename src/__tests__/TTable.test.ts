@@ -381,4 +381,34 @@ describe('TTable', () => {
     style.mockRestore()
     vi.unstubAllGlobals()
   })
+
+  it('fill: new rows keep the scroll position, though the measurement narrows the table for a moment', async () => {
+    const wrapper = mount(TTable, { props: { columns, rows, rowKey: 'id', fill: true }, attachTo: document.body })
+    await wrapper.vm.$nextTick()
+    const box = wrapper.find('.t-table__scroll').element
+    const table = box.querySelector('table')!
+    // jsdom has no layout: like a browser, cut the position while the table is as narrow as the box
+    const at = { scrollLeft: 0, scrollTop: 0 }
+    let cuts = 0
+    for (const side of ['scrollLeft', 'scrollTop'] as const) {
+      Object.defineProperty(box, side, {
+        get: () => {
+          if (table.style.width === '100%') at[side] = 0
+          return at[side]
+        },
+        set: (v: number) => { at[side] = v },
+      })
+    }
+    const insert = vi.spyOn(table.tBodies[0]!, 'insertBefore').mockImplementation(function (this: Node, node, before) {
+      if ((node as Element).getAttribute?.('aria-hidden') === 'true') cuts += box.scrollLeft + box.scrollTop + 1
+      return Node.prototype.insertBefore.call(this, node, before) as never
+    })
+    box.scrollLeft = 120
+    box.scrollTop = 40
+    await wrapper.setProps({ rows: rows.map((r) => ({ ...r, age: r.age + 1 })) })
+    expect(cuts).toBeGreaterThan(0)
+    expect([box.scrollLeft, box.scrollTop]).toEqual([120, 40])
+    insert.mockRestore()
+    wrapper.unmount()
+  })
 })

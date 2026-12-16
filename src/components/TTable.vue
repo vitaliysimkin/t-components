@@ -412,6 +412,10 @@ function measureWidths() {
   const open = props.columns.filter((c) => !(props.resizable && (widthState.value[c.key] ?? 0) > 0))
   if (!open.length) return
   const cols = Array.from(table.querySelectorAll<HTMLElement>(':scope > colgroup > col'))
+  // the measured table is narrower: the browser cuts the scroll position to it
+  const box = scrollEl.value
+  const left = box?.scrollLeft ?? 0
+  const top = box?.scrollTop ?? 0
   const saved = { layout: table.style.tableLayout, width: table.style.width, cols: cols.map((c) => c.style.width) }
   table.style.tableLayout = 'auto'
   table.style.width = '100%'
@@ -449,6 +453,8 @@ function measureWidths() {
   table.style.tableLayout = saved.layout
   table.style.width = saved.width
   cols.forEach((c, i) => (c.style.width = saved.cols[i] ?? ''))
+  if (box && box.scrollLeft !== left) box.scrollLeft = left
+  if (box && box.scrollTop !== top) box.scrollTop = top
   const same = props.columns.every((c) => autoWidths.value[c.key] === next[c.key])
   if (!same) autoWidths.value = next
 }
