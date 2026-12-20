@@ -1,11 +1,11 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
 // A table bound to a data source: the caller gives the source and the columns. Built on TTable: the pager, the sort, the
 // resizable columns and the fill (the rows scroll inside, the header row and the pager stay) are on by default; loading,
-// empty and error states; refresh(); the sort and the column widths are saved under `storageKey` (localStorage).
-// Every other TTable prop and listener (size, expanded, selectable, cards, wrap, clickable, frameless, rowActions, row-click, row-dblclick, texts) passes through.
+// empty and error states; refresh(); the sort, the column widths and the columns the user pinned (pinnable) are saved under `storageKey` (localStorage).
+// Every other TTable prop and listener (size, expanded, selectable, cards, wrap, clickable, frameless, rowActions, rest, pinnable, pinFrom, row-click, row-dblclick, texts) passes through.
 import { computed, isRef, onMounted, ref, watch, type Ref } from 'vue'
 import { compareValues } from './compare'
-import TTable, { type TTableColumn, type TTableSort } from './TTable.vue'
+import TTable, { type TTableColumn, type TTablePinned, type TTableSort } from './TTable.vue'
 import Empty from './TEmpty.vue'
 
 export interface TDataQuery {
@@ -32,7 +32,7 @@ const props = withDefaults(
     rowKey: string
     /** Rows per page. */
     pageSize?: number
-    /** The localStorage key prefix of the saved sort (`<key>.sort`) and column widths (`<key>.widths`); none = not saved. */
+    /** The localStorage key prefix of the saved sort (`<key>.sort`), column widths (`<key>.widths`) and pinned columns (`<key>.pinned`); none = not saved. */
     storageKey?: string
     /** Fill the parent height (TTable `fill`). */
     fill?: boolean
@@ -91,10 +91,16 @@ const isSort = (v: unknown): v is TTableSort =>
 const isWidths = (v: unknown): v is Record<string, number> =>
   !!v && typeof v === 'object' && Object.values(v).every((x) => typeof x === 'number')
 
+const isKeys = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
+const isPinned = (v: unknown): v is TTablePinned =>
+  !!v && typeof v === 'object' && isKeys((v as TTablePinned).left) && isKeys((v as TTablePinned).right)
+
 const sort = ref<TTableSort | null>(load('sort', isSort) ?? null)
 const widths = ref<Record<string, number> | undefined>(load('widths', isWidths))
+const pinned = ref<TTablePinned | undefined>(load('pinned', isPinned))
 watch(sort, (v) => save('sort', v))
 watch(widths, (v) => save('widths', v))
+watch(pinned, (v) => save('pinned', v))
 
 const offset = ref(0)
 const remote = computed(() => typeof props.source === 'function')
@@ -168,6 +174,7 @@ const hasMore = computed(() => !!page.value?.hasMore)
     v-model:sort="sort"
     v-model:offset="offset"
     v-model:widths="widths"
+    v-model:pinned="pinned"
     class="t-data-table"
     :columns="columns"
     :rows="rows"

@@ -126,6 +126,7 @@ html.dark {
   --t-color-hover: color-mix(in srgb, var(--t-color-text) 6%, transparent);
   --t-color-backdrop: color-mix(in srgb, #000000 55%, transparent);
   --t-shadow-color: #000000;
+  --t-table-pin-shadow: color-mix(in srgb, #000000 70%, transparent);
 
   /* Accent (terracotta, lifted) */
   --t-color-accent: var(--t-terra-4);

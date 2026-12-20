@@ -78,6 +78,10 @@
   --t-shadow-1: 0 1px 2px color-mix(in srgb, var(--t-shadow-color, #000) 6%, transparent);
   --t-shadow-2: 0 4px 16px color-mix(in srgb, var(--t-shadow-color, #000) 10%, transparent);
   --t-shadow-3: 0 12px 40px color-mix(in srgb, var(--t-shadow-color, #000) 18%, transparent);
+
+  /* The inner edge of the pinned columns of a table (TTable) */
+  --t-table-pin-shadow: color-mix(in srgb, var(--t-shadow-color, #000) 24%, transparent);
+  --t-table-pin-shadow-size: 8px;
 }
 
 /* Derived tokens are re-declared on every scope so a subtree override recomputes them. */

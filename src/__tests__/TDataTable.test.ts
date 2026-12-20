@@ -49,4 +49,16 @@ describe('TDataTable', () => {
     await (w.vm as unknown as { refresh: () => Promise<void> }).refresh()
     expect(source).toHaveBeenCalledTimes(3)
   })
+
+  it('keeps the columns the user pinned under the storage key; garbage there is ignored', async () => {
+    const two = [...columns, { key: 'id', label: 'ID' }]
+    const w = make({ columns: two, pinnable: true, storageKey: 'x' })
+    await w.find('th[data-column="id"] .t-table__pin').trigger('click')
+    expect(JSON.parse(localStorage.getItem('x.pinned')!)).toEqual({ left: ['id'], right: [] })
+    const order = (t: typeof w) => t.findAll('th').map((th) => th.attributes('data-column'))
+    expect(order(make({ columns: two, storageKey: 'x' }))).toEqual(['id', 'name'])
+    localStorage.setItem('x.pinned', '{"left":1}')
+    expect(order(make({ columns: two, storageKey: 'x' }))).toEqual(['name', 'id'])
+    localStorage.clear()
+  })
 })

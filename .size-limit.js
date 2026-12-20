@@ -22,7 +22,7 @@ export default [
       "vue-router",
       "codemirror"
     ],
-    "limit": "61 KB"
+    "limit": "62 KB"
   },
   {
     "name": "Icons (system-uicons, opt-in)",

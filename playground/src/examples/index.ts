@@ -256,6 +256,7 @@ import CustomCellTableExample from './table/CustomCellTableExample.vue'
 import PagedTableExample from './table/PagedTableExample.vue'
 import StickyExpandTableExample from './table/StickyExpandTableExample.vue'
 import ResizableTableExample from './table/ResizableTableExample.vue'
+import PinnedTableExample from './table/PinnedTableExample.vue'
 import BasicTableExampleCode from './table/BasicTableExample.vue?raw'
 import SortableTableExampleCode from './table/SortableTableExample.vue?raw'
 import SelectableTableExampleCode from './table/SelectableTableExample.vue?raw'
@@ -264,6 +265,7 @@ import CustomCellTableExampleCode from './table/CustomCellTableExample.vue?raw'
 import PagedTableExampleCode from './table/PagedTableExample.vue?raw'
 import StickyExpandTableExampleCode from './table/StickyExpandTableExample.vue?raw'
 import ResizableTableExampleCode from './table/ResizableTableExample.vue?raw'
+import PinnedTableExampleCode from './table/PinnedTableExample.vue?raw'
 
 // Tabs Examples
 import BasicTabsExample from './tabs/BasicTabsExample.vue'
@@ -898,6 +900,11 @@ const listed: Element[] = [
         component: ResizableTableExample,
         code: ResizableTableExampleCode,
         label: 'Resizable columns'
+      },
+      {
+        component: PinnedTableExample,
+        code: PinnedTableExampleCode,
+        label: 'Pinned columns'
       }
     ]
   },
@@ -1332,6 +1339,7 @@ export {
   PagedTableExample,
   StickyExpandTableExample,
   ResizableTableExample,
+  PinnedTableExample,
   ConfirmDialogExample,
   AlertDialogExample,
   PromptDialogExample,

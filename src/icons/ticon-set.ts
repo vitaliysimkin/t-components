@@ -28,11 +28,13 @@ import { addIcon } from '@iconify/vue'
 //   ticon:side-panel
 //   ticon:chevron-left
 //   ticon:chevron-right
+//   ticon:pin
+//   ticon:pin-filled
 //
 // Licensing:
 //   - ticon:* glyphs are Material Symbols (Apache-2.0,
 //     https://www.apache.org/licenses/LICENSE-2.0) inlined as literals,
-//     EXCEPT ticon:missing which is a Solar icon (CC BY 4.0,
+//     EXCEPT ticon:pin and ticon:pin-filled (drawn for this set) and ticon:missing which is a Solar icon (CC BY 4.0,
 //     https://creativecommons.org/licenses/by/4.0/) recoloured to #e11d48.
 // ---------------------------------------------------------------------------
 
@@ -203,4 +205,17 @@ addIcon('ticon:chevron-right', {
   height: 24,
   body:
     '<path fill="currentColor" d="M12.6 12L8 7.4L9.4 6l6 6l-6 6L8 16.6z"/>',
+})
+
+// A pin: outline = not pinned, filled = pinned.
+const pinStroke = 'stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"'
+addIcon('ticon:pin', {
+  width: 16,
+  height: 16,
+  body: `<path fill="none" ${pinStroke} d="M5.5 2h5M6.5 2v4.2L4 9h8L9.5 6.2V2M8 9v5"/>`,
+})
+addIcon('ticon:pin-filled', {
+  width: 16,
+  height: 16,
+  body: `<path fill="currentColor" ${pinStroke} d="M5.5 2h5M6.5 2v4.2L4 9h8L9.5 6.2V2M8 9v5"/>`,
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends Record<string, unknown>">
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import Icon from './TIcon.vue'
 import Checkbox from './TCheckbox.vue'
 import Pager from './TPager.vue'
@@ -29,6 +29,16 @@ export interface TTableColumn<Row = Record<string, unknown>> {
    * default rendered text. Defaults to `row[column.key]`.
    */
   accessor?: (row: Row) => unknown
+  /** Stays at this edge while the other columns scroll sideways; the pinned columns stand at their edge, in the order of `columns`. */
+  pin?: 'left' | 'right'
+  /** `false`: the user cannot pin or unpin this column (with the table `pinnable`), so `pin` always holds. */
+  pinnable?: boolean
+}
+
+/** The columns pinned by the user (keys). */
+export interface TTablePinned {
+  left: string[]
+  right: string[]
 }
 
 // Primitive value usable as a row key (string | number).
@@ -78,6 +88,17 @@ const props = withDefaults(
     /** Column widths in px by column key (`v-model:widths`); they win over `column.width`. */
     widths?: Record<string, number>
     resizeLabel?: string
+    /** Where the free width goes when the columns are narrower than the table: after the last column that is not pinned to the right
+     *  (`end`), or before the last column, which then stands at the right edge without a pin (`before-last`). */
+    rest?: 'end' | 'before-last'
+    /** The user pins and unpins the columns: a pin in the header, under the pointer. */
+    pinnable?: boolean
+    /** The pinned columns (`v-model:pinned`); they win over `column.pin`, except for a column with `pinnable: false`. */
+    pinned?: TTablePinned
+    /** Below this width of the table (px) no column is pinned. */
+    pinFrom?: number
+    pinLabel?: string
+    unpinLabel?: string
     /** On a phone (720px and less) every row is a card: the slot `card`, or the cells one under another with their labels. */
     cards?: boolean
     /** In a narrow place (the table is 480px or less) the header goes away and the cells of a row wrap. */
@@ -117,6 +138,12 @@ const props = withDefaults(
     resizable: false,
     widths: undefined,
     resizeLabel: 'Resize column',
+    rest: 'end',
+    pinnable: false,
+    pinned: undefined,
+    pinFrom: 0,
+    pinLabel: 'Pin column',
+    unpinLabel: 'Unpin column',
     cards: false,
     wrap: false,
     clickable: false,
@@ -139,6 +166,7 @@ const emit = defineEmits<{
   (e: 'row-dblclick', row: T, index: number): void
   (e: 'update:offset', value: number): void
   (e: 'update:widths', value: Record<string, number>): void
+  (e: 'update:pinned', value: TTablePinned): void
 }>()
 
 const slots = defineSlots<{
@@ -308,6 +336,55 @@ onMounted(() => {
 })
 onBeforeUnmount(() => phoneMedia?.removeEventListener?.('change', syncPhone))
 
+// --- Pinned columns: `column.pin`, or the choice of the user (`pinnable`, `pinned`) ---
+const pinState = ref<TTablePinned | undefined>(props.pinned)
+watch(
+  () => props.pinned,
+  (next) => { pinState.value = next },
+  { deep: true }
+)
+/** Width of the scroll box; 0 = not measured yet. */
+const boxWidth = ref(0)
+const pinsOn = computed(() => {
+  if (isCards.value) return false
+  // `wrap` drops the table layout at 480px
+  const from = Math.max(props.pinFrom, props.wrap ? 481 : 0)
+  return boxWidth.value === 0 || boxWidth.value >= from
+})
+function pinOf(column: TTableColumn<T>): 'left' | 'right' | undefined {
+  if (column.pinnable === false || !pinState.value) return column.pin
+  if (pinState.value.left.includes(column.key)) return 'left'
+  return pinState.value.right.includes(column.key) ? 'right' : undefined
+}
+const leftPins = computed(() => (pinsOn.value ? props.columns.filter((c) => pinOf(c) === 'left') : []))
+const rightPins = computed(() => (pinsOn.value ? props.columns.filter((c) => pinOf(c) === 'right') : []))
+const hasPins = computed(() => leftPins.value.length + rightPins.value.length > 0)
+/** The columns in the order on screen. */
+const shownColumns = computed(() =>
+  hasPins.value
+    ? [...leftPins.value, ...props.columns.filter((c) => !leftPins.value.includes(c) && !rightPins.value.includes(c)), ...rightPins.value]
+    : props.columns
+)
+/** The columns after the free width: they hold the right edge, so their grip is on the left. */
+const endColumns = computed(() =>
+  rightPins.value.length ? rightPins.value : props.rest === 'before-last' ? shownColumns.value.slice(-1) : []
+)
+const isEndColumn = (column: TTableColumn<T>) => endColumns.value.includes(column)
+
+const canPin = (column: TTableColumn<T>) => props.pinnable && pinsOn.value && column.pinnable !== false
+function togglePin(column: TTableColumn<T>, e: MouseEvent) {
+  const next: TTablePinned = { left: [], right: [] }
+  for (const c of props.columns) {
+    const side = c.key !== column.key ? pinOf(c) : pinOf(c) ? undefined : column.pin ?? 'left'
+    if (side) next[side].push(c.key)
+  }
+  pinState.value = next
+  emit('update:pinned', next)
+  // the header cell moves to its new place and the browser drops the focus of a moved element
+  const button = e.currentTarget as HTMLElement
+  void nextTick(() => button.focus({ preventScroll: true }))
+}
+
 const isClickable = (row: T) => (typeof props.clickable === 'function' ? props.clickable(row) : props.clickable)
 
 /** A truncated cell: its full text, whatever its slot renders. */
@@ -332,7 +409,28 @@ function syncHead() {
   if (!box) return
   gutter.value = box.offsetWidth - box.clientWidth
   if (headEl.value) headEl.value.scrollLeft = box.scrollLeft
+  syncPins()
 }
+/** The box that scrolls the table sideways: its own, or with `stickyHeader` the nearest scrolling ancestor. */
+function scroller(): Element | null {
+  if (!props.stickyHeader) return scrollEl.value
+  let el = rootEl.value?.parentElement ?? null
+  while (el && !/auto|scroll/.test(getComputedStyle(el).overflowX)) el = el.parentElement
+  return el ?? document.scrollingElement
+}
+/** Content is hidden under the pinned columns of a side: their edge has a shadow. */
+const hiddenLeft = ref(false)
+const hiddenRight = ref(false)
+function syncPins() {
+  const box = scroller()
+  if (!box) return
+  boxWidth.value = box.clientWidth
+  hiddenLeft.value = hasPins.value && box.scrollLeft > 1
+  hiddenRight.value = hasPins.value && box.scrollLeft + box.clientWidth < box.scrollWidth - 1
+}
+const onOuterScroll = () => { if (props.stickyHeader && hasPins.value) syncPins() }
+onMounted(() => document.addEventListener('scroll', onOuterScroll, { capture: true, passive: true }))
+onBeforeUnmount(() => document.removeEventListener('scroll', onOuterScroll, { capture: true }))
 let boxObserver: ResizeObserver | undefined
 onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !scrollEl.value) return
@@ -342,12 +440,16 @@ onMounted(() => {
       lastBoxWidth = w
       measureWidths()
     }
+    measurePins()
     syncHead()
   })
   boxObserver.observe(scrollEl.value)
   if (tableEl.value) boxObserver.observe(tableEl.value)
+  const outer = scroller()
+  if (outer && outer !== scrollEl.value) boxObserver.observe(outer)
   lastBoxWidth = scrollEl.value.clientWidth
   measureWidths()
+  measurePins()
   syncHead()
 })
 onBeforeUnmount(() => boxObserver?.disconnect())
@@ -369,7 +471,7 @@ function pxOf(key: string): number {
   return own && own > 0 ? own : (props.fill ? autoWidths.value[key] ?? 0 : 0)
 }
 /** Fixed layout once every column has a width in px; otherwise the browser lays out as before. Each column keeps its
- *  width: the table is as wide as their sum and the last, empty column takes the rest of the box. */
+ *  width: the table is as wide as their sum and an empty column takes the rest of the box (its place: `rest`). */
 const fixedLayout = computed(
   () => !isCards.value && props.columns.length > 0 && (props.resizable || props.fill) && props.columns.every((c) => pxOf(c.key) > 0)
 )
@@ -379,6 +481,13 @@ const tableStyle = computed(() => {
   const own = sum + actionsWidth.value
   return { width: props.selectable ? `calc(${own}px + 2.25rem)` : `${own}px` }
 })
+/** The cells of a row in their order: the columns and, in the fixed layout, the empty one (no `column`). */
+const cells = computed<{ key: string; column?: TTableColumn<T> }[]>(() => {
+  const all: { key: string; column?: TTableColumn<T> }[] = shownColumns.value.map((column) => ({ key: column.key, column }))
+  if (fixedLayout.value) all.splice(all.length - endColumns.value.length, 0, { key: '__rest' })
+  return all
+})
+
 const colspan = computed(() => props.columns.length + (props.selectable ? 1 : 0) + (fixedLayout.value ? 1 : 0) + (slots['row-actions'] ? 1 : 0))
 
 /** Width in px with its fraction, untouched by a transform (a window that opens with a zoom), unlike getBoundingClientRect. */
@@ -394,6 +503,44 @@ function measureActions() {
   actionsWidth.value = Math.ceil(Math.max(...boxes.map(layoutWidth)) + pad)
 }
 const actionsStyle = computed(() => ({ width: fixedLayout.value && actionsWidth.value ? `${actionsWidth.value}px` : '1px' }))
+
+/** Without the fixed layout the widths of the pinned columns come from the header on screen. */
+const pinWidths = ref<Record<string, number>>({})
+function measurePins() {
+  if (!hasPins.value || fixedLayout.value) return
+  const next: Record<string, number> = {}
+  for (const th of Array.from(rootEl.value?.querySelectorAll<HTMLElement>('thead > tr > th') ?? [])) {
+    next[th.dataset.column ?? (th.classList.contains('t-table__th--select') ? '__select' : '__actions')] = layoutWidth(th)
+  }
+  const keys = Object.keys(next)
+  if (keys.length !== Object.keys(pinWidths.value).length || keys.some((k) => next[k] !== pinWidths.value[k])) pinWidths.value = next
+}
+/** Distance of each pinned column from its edge: the pinned cells between them. */
+const pinStyles = computed(() => {
+  const out: Record<string, { left?: string; right?: string }> = {}
+  const px = (key: string) => (fixedLayout.value ? pxOf(key) : pinWidths.value[key] ?? 0)
+  const select = props.selectable && fixedLayout.value ? '2.25rem + ' : ''
+  let x = props.selectable && !fixedLayout.value ? pinWidths.value.__select ?? 0 : 0
+  for (const c of leftPins.value) {
+    out[c.key] = { left: select ? `calc(${select}${x}px)` : `${x}px` }
+    x += px(c.key)
+  }
+  x = slots['row-actions'] ? (fixedLayout.value ? actionsWidth.value : pinWidths.value.__actions ?? 0) : 0
+  for (const c of [...rightPins.value].reverse()) {
+    out[c.key] = { right: `${x}px` }
+    x += px(c.key)
+  }
+  return out
+})
+const pinClass = (column: TTableColumn<T>) => ({
+  'is-pinned': !!pinStyles.value[column.key],
+  'is-pin-edge-left': leftPins.value[leftPins.value.length - 1] === column,
+  'is-pin-edge-right': rightPins.value[0] === column,
+})
+watch([hasPins, pinsOn, shownColumns, displayRows, fixedLayout], () => {
+  measurePins()
+  syncPins()
+}, { flush: 'post' })
 
 function colStyle(column: TTableColumn<T>) {
   const px = pxOf(column.key)
@@ -511,7 +658,8 @@ function onResizeStart(column: TTableColumn<T>, e: PointerEvent) {
   const startX = e.clientX
   const startW = widthState.value[column.key] ?? 0
   resizingKey.value = column.key
-  const move = (ev: PointerEvent) => setWidth(column, startW + ev.clientX - startX)
+  const grow = isEndColumn(column) ? -1 : 1
+  const move = (ev: PointerEvent) => setWidth(column, startW + grow * (ev.clientX - startX))
   const up = () => {
     stopDrag?.()
     resizingKey.value = null
@@ -539,7 +687,7 @@ function onResizeKey(column: TTableColumn<T>, e: KeyboardEvent) {
   if (!dir) return
   e.preventDefault()
   freezeWidths()
-  setWidth(column, (widthState.value[column.key] ?? 0) + dir * step)
+  setWidth(column, (widthState.value[column.key] ?? 0) + (isEndColumn(column) ? -dir : dir) * step)
   emitWidths()
 }
 
@@ -562,7 +710,7 @@ function onResizeFit(column: TTableColumn<T>) {
   table.style.minWidth = '0'
   if (col) col.style.width = ''
   // fill: the header is in its own table; the widest body cell of the column, at least the header content
-  const index = props.columns.indexOf(column) + (props.selectable ? 1 : 0) + 1
+  const index = (th as HTMLTableCellElement).cellIndex + 1
   const cells = props.fill
     ? Array.from(table.querySelectorAll<HTMLElement>(`:scope > tbody > tr.t-table__tr > td:nth-child(${index})`))
     : []
@@ -594,7 +742,11 @@ function onResizeFit(column: TTableColumn<T>) {
         'is-cards': isCards,
         'is-wrap': props.wrap && !isCards,
         'is-frameless': props.frameless,
-        'is-actions-hover': props.rowActions === 'hover'
+        'is-actions-hover': props.rowActions === 'hover',
+        'has-pins': hasPins,
+        'has-pin-buttons': props.pinnable && pinsOn,
+        'is-hidden-left': hiddenLeft,
+        'is-hidden-right': hiddenRight
       }
     ]"
   >
@@ -602,7 +754,7 @@ function onResizeFit(column: TTableColumn<T>) {
       v-if="props.fill"
       ref="headEl"
       class="t-table__head"
-      :style="{ paddingRight: `${gutter}px` }"
+      :style="{ marginRight: `${gutter}px` }"
     >
       <table
         :id="headId"
@@ -616,14 +768,11 @@ function onResizeFit(column: TTableColumn<T>) {
             class="t-table__col--select"
           >
           <col
-            v-for="column in props.columns"
-            :key="column.key"
-            :data-column="column.key"
-            :style="colStyle(column)"
-          >
-          <col
-            v-if="fixedLayout"
-            class="t-table__col--rest"
+            v-for="cell in cells"
+            :key="cell.key"
+            :class="{ 't-table__col--rest': !cell.column }"
+            :data-column="cell.column?.key"
+            :style="cell.column && colStyle(cell.column)"
           >
           <col
             v-if="$slots['row-actions']"
@@ -650,14 +799,11 @@ function onResizeFit(column: TTableColumn<T>) {
             class="t-table__col--select"
           >
           <col
-            v-for="column in props.columns"
-            :key="column.key"
-            :data-column="column.key"
-            :style="colStyle(column)"
-          >
-          <col
-            v-if="fixedLayout"
-            class="t-table__col--rest"
+            v-for="cell in cells"
+            :key="cell.key"
+            :class="{ 't-table__col--rest': !cell.column }"
+            :data-column="cell.column?.key"
+            :style="cell.column && colStyle(cell.column)"
           >
           <col
             v-if="$slots['row-actions']"
@@ -675,6 +821,8 @@ function onResizeFit(column: TTableColumn<T>) {
               <th
                 v-if="props.selectable"
                 class="t-table__th t-table__th--select"
+                :class="{ 'is-pinned': leftPins.length > 0 }"
+                :style="leftPins.length > 0 ? { left: 0 } : undefined"
                 scope="col"
               >
                 <Checkbox
@@ -686,59 +834,87 @@ function onResizeFit(column: TTableColumn<T>) {
                   @update:model-value="toggleAll"
                 />
               </th>
-              <th
-                v-for="(column, columnIndex) in props.columns"
-                :key="column.key"
-                role="columnheader"
-                scope="col"
-                class="t-table__th"
-                :class="[
-                  `align-${column.align || 'left'}`,
-                  { 'is-sortable': column.sortable, 'is-resize-edge': resizingKey === column.key }
-                ]"
-                :data-column="column.key"
-                :aria-sort="ariaSort(column)"
-                @click="onHeaderClick(column)"
+              <template
+                v-for="{ key, column } in cells"
+                :key="key"
               >
-                <slot
-                  :name="`header-${column.key}`"
-                  :column="column"
+                <th
+                  v-if="column"
+                  role="columnheader"
+                  scope="col"
+                  class="t-table__th"
+                  :class="[
+                    `align-${column.align || 'left'}`,
+                    {
+                      'is-sortable': column.sortable,
+                      'is-resize-edge': resizingKey === column.key,
+                      'is-end-column': isEndColumn(column)
+                    },
+                    pinClass(column)
+                  ]"
+                  :style="pinStyles[column.key]"
+                  :data-column="column.key"
+                  :aria-sort="ariaSort(column)"
+                  @click="onHeaderClick(column)"
                 >
-                  <span class="t-table__th-content">
-                    <span class="t-table__th-label">{{ column.label }}</span>
+                  <slot
+                    :name="`header-${column.key}`"
+                    :column="column"
+                  >
+                    <span class="t-table__th-content">
+                      <span class="t-table__th-label">{{ column.label }}</span>
+                      <Icon
+                        v-if="column.sortable"
+                        :key="sortIcon(column)"
+                        :icon="sortIcon(column)"
+                        class="t-table__sort-icon"
+                        :class="{ 'is-active': props.sort?.key === column.key }"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </slot>
+                  <button
+                    v-if="canPin(column)"
+                    type="button"
+                    class="t-table__pin"
+                    :title="pinOf(column) ? props.unpinLabel : props.pinLabel"
+                    :aria-label="`${pinOf(column) ? props.unpinLabel : props.pinLabel}: ${column.label || column.key}`"
+                    @click.stop="togglePin(column, $event)"
+                  >
                     <Icon
-                      v-if="column.sortable"
-                      :key="sortIcon(column)"
-                      :icon="sortIcon(column)"
-                      class="t-table__sort-icon"
-                      :class="{ 'is-active': props.sort?.key === column.key }"
+                      :icon="pinOf(column) ? 'ticon:pin-filled' : 'ticon:pin'"
                       aria-hidden="true"
                     />
-                  </span>
-                </slot>
-                <span
-                  v-if="props.resizable"
-                  class="t-table__resizer"
-                  :class="{ 'is-active': resizingKey === column.key, 'is-edge': columnIndex === props.columns.length - 1 }"
-                  role="separator"
-                  aria-orientation="vertical"
-                  :aria-label="props.resizeLabel"
-                  :aria-valuenow="widthState[column.key]"
-                  tabindex="0"
-                  @pointerdown="onResizeStart(column, $event)"
-                  @dblclick.stop="onResizeFit(column)"
-                  @keydown="onResizeKey(column, $event)"
-                  @click.stop
+                  </button>
+                  <span
+                    v-if="props.resizable"
+                    class="t-table__resizer"
+                    :class="{
+                      'is-active': resizingKey === column.key,
+                      'is-edge': !isEndColumn(column) && column === shownColumns[shownColumns.length - 1]
+                    }"
+                    role="separator"
+                    aria-orientation="vertical"
+                    :aria-label="props.resizeLabel"
+                    :aria-valuenow="widthState[column.key]"
+                    tabindex="0"
+                    @pointerdown="onResizeStart(column, $event)"
+                    @dblclick.stop="onResizeFit(column)"
+                    @keydown="onResizeKey(column, $event)"
+                    @click.stop
+                  />
+                </th>
+                <th
+                  v-else
+                  class="t-table__th t-table__rest"
+                  aria-hidden="true"
                 />
-              </th>
-              <th
-                v-if="fixedLayout"
-                class="t-table__th t-table__rest"
-                aria-hidden="true"
-              />
+              </template>
               <th
                 v-if="$slots['row-actions']"
                 class="t-table__th t-table__th--actions"
+                :class="{ 'is-pinned': rightPins.length > 0 }"
+                :style="rightPins.length > 0 ? { right: 0 } : undefined"
                 aria-hidden="true"
               />
             </tr>
@@ -794,6 +970,8 @@ function onResizeFit(column: TTableColumn<T>) {
                 <td
                   v-if="props.selectable"
                   class="t-table__td t-table__td--select"
+                  :class="{ 'is-pinned': leftPins.length > 0 }"
+                  :style="leftPins.length > 0 ? { left: 0 } : undefined"
                   @click.stop
                   @dblclick.stop
                 >
@@ -814,41 +992,50 @@ function onResizeFit(column: TTableColumn<T>) {
                     :row="row"
                   />
                 </td>
-                <td
-                  v-for="(column, columnIndex) in isCards && $slots.card ? [] : props.columns"
-                  :key="column.key"
-                  class="t-table__td"
-                  :class="[
-                    `align-${column.align || 'left'}`,
-                    {
-                      'is-resize-edge': resizingKey === column.key,
-                      'is-truncate': column.truncate,
-                      'has-width': column.width
-                    }
-                  ]"
-                  @mouseenter="fillTitle(column, $event)"
+                <template
+                  v-for="({ key, column }, cellIndex) in isCards && $slots.card ? [] : cells"
+                  :key="key"
                 >
-                  <span
-                    v-if="isCards && columnIndex > 0 && column.label"
-                    class="t-table__card-label"
-                  >{{ column.label }}</span>
-                  <slot
-                    :name="`cell-${column.key}`"
-                    :row="row"
-                    :value="getCellValue(row, column)"
-                    :index="index"
+                  <td
+                    v-if="column"
+                    class="t-table__td"
+                    :class="[
+                      `align-${column.align || 'left'}`,
+                      {
+                        'is-resize-edge': resizingKey === column.key,
+                        'is-end-column': isEndColumn(column),
+                        'is-truncate': column.truncate,
+                        'has-width': column.width
+                      },
+                      pinClass(column)
+                    ]"
+                    :style="pinStyles[column.key]"
+                    @mouseenter="fillTitle(column, $event)"
                   >
-                    {{ getCellValue(row, column) ?? '' }}
-                  </slot>
-                </td>
-                <td
-                  v-if="fixedLayout"
-                  class="t-table__td t-table__rest"
-                  aria-hidden="true"
-                />
+                    <span
+                      v-if="isCards && cellIndex > 0 && column.label"
+                      class="t-table__card-label"
+                    >{{ column.label }}</span>
+                    <slot
+                      :name="`cell-${column.key}`"
+                      :row="row"
+                      :value="getCellValue(row, column)"
+                      :index="index"
+                    >
+                      {{ getCellValue(row, column) ?? '' }}
+                    </slot>
+                  </td>
+                  <td
+                    v-else
+                    class="t-table__td t-table__rest"
+                    aria-hidden="true"
+                  />
+                </template>
                 <td
                   v-if="$slots['row-actions']"
                   class="t-table__td t-table__td--actions"
+                  :class="{ 'is-pinned': rightPins.length > 0 }"
+                  :style="rightPins.length > 0 ? { right: 0 } : undefined"
                   @click.stop
                   @dblclick.stop
                 >
@@ -957,7 +1144,7 @@ function onResizeFit(column: TTableColumn<T>) {
   text-overflow: ellipsis;
 }
 
-/* The empty last column: the rest of the box, so a resize changes only its own column. */
+/* The empty column: the rest of the box, so a resize changes only its own column. */
 .t-table__th.t-table__rest,
 .t-table__td.t-table__rest {
   padding: 0;
@@ -986,6 +1173,12 @@ function onResizeFit(column: TTableColumn<T>) {
   background: none;
 }
 
+/* A column after the free width holds the right edge: its grip is on the left. */
+.t-table__th.is-end-column .t-table__resizer {
+  right: auto;
+  left: 0;
+}
+
 .t-table__resizer:hover,
 .t-table__resizer:focus-visible,
 .t-table__resizer.is-active {
@@ -998,12 +1191,18 @@ function onResizeFit(column: TTableColumn<T>) {
   box-shadow: inset -2px 0 0 var(--t-color-accent);
 }
 
+.t-table__th.is-resize-edge.is-end-column,
+.t-table__td.is-resize-edge.is-end-column {
+  box-shadow: inset 2px 0 0 var(--t-color-accent);
+}
+
 .t-table__th.is-resize-edge .t-table__resizer.is-active {
   background: none;
 }
 
-/* The surface of some themes is translucent: under the header and the pager lies the page colour, so no row shines through. */
-.t-table.is-sticky-header {
+/* The surface of some themes is translucent: under the header, the pager and the pinned columns lies the page colour, so no row shines through. */
+.t-table.is-sticky-header,
+.t-table.has-pins {
   --t-table-ground: linear-gradient(var(--t-color-surface), var(--t-color-surface)), var(--t-color-app-bg);
 }
 
@@ -1314,6 +1513,105 @@ function onResizeFit(column: TTableColumn<T>) {
 @media (hover: hover) {
   .t-table.is-actions-hover .t-table__tr:not(:hover, :focus-within) .t-table__row-actions {
     opacity: 0;
+  }
+}
+
+/* Pinned columns: they stay at their edge over the cells that scroll sideways, so they are opaque: the table ground under the fill
+   of the row. The borders are of the cells (a collapsed border belongs to the table and does not stick). */
+.t-table.has-pins {
+  isolation: isolate;
+}
+
+.t-table.has-pins .t-table__el {
+  border-collapse: separate;
+}
+
+.t-table.has-pins .t-table__tr {
+  transition: none;
+}
+
+.t-table.has-pins.is-sticky-header .t-table__th,
+.t-table.has-pins.is-sticky-header .t-table__footer {
+  z-index: 2;
+}
+
+.t-table.has-pins .t-table__td.is-pinned {
+  position: sticky;
+  z-index: 1;
+  background: var(--t-table-ground);
+}
+
+.t-table.has-pins .t-table__th.is-pinned {
+  position: sticky;
+  z-index: 3;
+  background: var(--t-table-ground);
+}
+
+.t-table.has-pins .t-table__th.is-pinned.is-sortable:hover,
+.t-table.has-pins .t-table__tr:hover .t-table__td.is-pinned {
+  background: linear-gradient(var(--t-color-hover), var(--t-color-hover)), var(--t-table-ground);
+}
+
+.t-table.has-pins .t-table__tr.is-selected .t-table__td.is-pinned {
+  background: linear-gradient(var(--t-color-accent-plain-bg), var(--t-color-accent-plain-bg)), var(--t-table-ground);
+}
+
+/* The shadow on the inner edge, only while cells are hidden under it: --t-table-pin-shadow, --t-table-pin-shadow-size. The spread
+   keeps it even along the rows, the clip leaves only the inner side. */
+.t-table.is-hidden-left .is-pin-edge-left:not(.is-resize-edge) {
+  box-shadow: -24px 0 var(--t-table-pin-shadow-size) 24px var(--t-table-pin-shadow);
+  clip-path: inset(0 calc(-1 * var(--t-table-pin-shadow-size)) 0 0);
+}
+
+.t-table.is-hidden-right .is-pin-edge-right:not(.is-resize-edge) {
+  box-shadow: 24px 0 var(--t-table-pin-shadow-size) 24px var(--t-table-pin-shadow);
+  clip-path: inset(0 0 0 calc(-1 * var(--t-table-pin-shadow-size)));
+}
+
+/* The pin of the header, over the end of the cell (it takes no width): under the pointer, on focus and always on a touch screen. */
+.t-table.has-pin-buttons:not(.is-sticky-header) .t-table__th {
+  position: relative;
+}
+
+.t-table__pin {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t-radius-small);
+  background: var(--t-color-surface-2);
+  color: var(--t-color-text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.t-table__th.align-right .t-table__pin {
+  right: auto;
+  left: 10px;
+}
+
+.t-table__th:hover .t-table__pin,
+.t-table__pin:focus-visible {
+  opacity: 1;
+}
+
+.t-table__pin:hover {
+  color: var(--t-color-text);
+}
+
+@media (hover: none) {
+  .t-table__pin {
+    background: none;
+    opacity: 0.4;
   }
 }
 

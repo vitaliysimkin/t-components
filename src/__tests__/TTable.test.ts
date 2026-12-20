@@ -8,6 +8,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import TIcon from '../components/TIcon.vue'
 import TTable from '../components/TTable.vue'
 import type { TTableColumn } from '../components/TTable.vue'
 
@@ -410,5 +411,110 @@ describe('TTable', () => {
     expect([box.scrollLeft, box.scrollTop]).toEqual([120, 40])
     insert.mockRestore()
     wrapper.unmount()
+  })
+
+  describe('pinned columns', () => {
+    const widths = { id: 60, name: 200, age: 90 }
+    const pinnedColumns: TTableColumn<Row>[] = [
+      { key: 'id', label: 'ID', pin: 'right' },
+      { key: 'name', label: 'Name', sortable: true },
+      { key: 'age', label: 'Age', pin: 'left', pinnable: false },
+    ]
+    const order = (w: ReturnType<typeof mount>) => w.findAll('thead th').map((th) => th.attributes('data-column') ?? 'rest')
+    const base = { columns: pinnedColumns, rows, rowKey: 'id', resizable: true, widths }
+
+    it('stand at their edge with the free width before the right ones, in the header, the cells and the cols', () => {
+      const wrapper = mount(TTable, { props: base })
+      expect(order(wrapper)).toEqual(['age', 'name', 'rest', 'id'])
+      expect(wrapper.findAll('tbody tr')[0].findAll('td').map((td) => td.text())).toEqual(['36', 'Ada', '', '1'])
+      expect(wrapper.findAll('col').map((c) => c.attributes('data-column') ?? 'rest')).toEqual(['age', 'name', 'rest', 'id'])
+      const [age, name, , id] = wrapper.findAll('tbody tr')[0].findAll('td')
+      expect(age.classes()).toEqual(expect.arrayContaining(['is-pinned', 'is-pin-edge-left']))
+      expect(age.attributes('style')).toContain('left: 0px')
+      expect(name.classes()).not.toContain('is-pinned')
+      expect(id.classes()).toEqual(expect.arrayContaining(['is-pinned', 'is-pin-edge-right']))
+      expect(id.attributes('style')).toContain('right: 0px')
+    })
+
+    it('several on a side stack by their widths; the checkboxes and the row actions stick with them', () => {
+      const wrapper = mount(TTable, {
+        props: { ...base, selectable: true, columns: [{ key: 'id', label: 'ID', pin: 'left' }, { key: 'name', label: 'Name', pin: 'left' }, { key: 'age', label: 'Age', pin: 'right' }] },
+        slots: { 'row-actions': '<button>Open</button>' },
+      })
+      const cells = wrapper.findAll('tbody tr')[0].findAll('td')
+      expect(cells[0].classes()).toContain('is-pinned')
+      expect(cells[1].attributes('style')).toContain('2.25rem + 0px')
+      expect(cells[2].attributes('style')).toContain('2.25rem + 60px')
+      expect(cells[cells.length - 1].classes()).toEqual(expect.arrayContaining(['t-table__td--actions', 'is-pinned']))
+    })
+
+    it('without pins nothing changes; rest="before-last" puts the free width before the last column', async () => {
+      const wrapper = mount(TTable, { props: { ...base, columns } })
+      expect(order(wrapper)).toEqual(['id', 'name', 'age', 'rest'])
+      expect(wrapper.classes()).not.toContain('has-pins')
+      await wrapper.setProps({ rest: 'before-last' })
+      expect(order(wrapper)).toEqual(['id', 'name', 'rest', 'age'])
+    })
+
+    it('the grip of a column at the right edge grows it to the left', async () => {
+      const wrapper = mount(TTable, { props: { ...base, columns: pinnedColumns.map((c) => ({ ...c, minWidth: 40 })) } })
+      await wrapper.find('th[data-column="id"] .t-table__resizer').trigger('keydown', { key: 'ArrowLeft' })
+      expect(wrapper.emitted('update:widths')![0][0]).toEqual({ ...widths, id: 70 })
+    })
+
+    it('pinnable: the user pins and unpins, the icon tells the state, a locked column has no pin', async () => {
+      const wrapper = mount(TTable, { props: { ...base, pinnable: true }, attachTo: document.body })
+      const pin = (key: string) => wrapper.find(`th[data-column="${key}"] .t-table__pin`)
+      expect(pin('age').exists()).toBe(false)
+      expect(pin('name').attributes('aria-label')).toBe('Pin column: Name')
+      expect(pin('id').attributes('aria-label')).toBe('Unpin column: ID')
+      const glyph = (key: string) => pin(key).findComponent(TIcon).props('icon')
+      expect([glyph('name'), glyph('id')]).toEqual(['ticon:pin', 'ticon:pin-filled'])
+      await pin('name').trigger('click')
+      expect(wrapper.emitted('update:pinned')![0][0]).toEqual({ left: ['name', 'age'], right: ['id'] })
+      expect(wrapper.emitted('update:sort')).toBeUndefined()
+      expect(order(wrapper)).toEqual(['name', 'age', 'rest', 'id'])
+      expect(glyph('name')).toBe('ticon:pin-filled')
+      await wrapper.vm.$nextTick()
+      expect(document.activeElement).toBe(pin('name').element)
+      await pin('id').trigger('click')
+      expect(wrapper.emitted('update:pinned')![1][0]).toEqual({ left: ['name', 'age'], right: [] })
+      // pinned again: at its own side
+      await pin('id').trigger('click')
+      expect(wrapper.emitted('update:pinned')![2][0]).toEqual({ left: ['name', 'age'], right: ['id'] })
+      wrapper.unmount()
+    })
+
+    it('pinned wins over column.pin, except for a locked column', () => {
+      const wrapper = mount(TTable, { props: { ...base, pinned: { left: ['name'], right: ['age'] } } })
+      expect(order(wrapper)).toEqual(['name', 'age', 'id', 'rest'])
+    })
+
+    it('pinFrom: nothing is pinned in a narrower table; the shadow only while cells are hidden', async () => {
+      let width = 400
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { get: () => width, configurable: true })
+      Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { get: () => 900, configurable: true })
+      const resize: (() => void)[] = []
+      vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { resize.push(f) } observe() {} disconnect() {} })
+      const wrapper = mount(TTable, { props: { ...base, pinnable: true, pinFrom: 480 } })
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.is-pinned').exists()).toBe(false)
+      expect(wrapper.find('.t-table__pin').exists()).toBe(false)
+      width = 600
+      resize.forEach((f) => f())
+      await wrapper.vm.$nextTick()
+      await wrapper.vm.$nextTick()
+      expect(order(wrapper)).toEqual(['age', 'name', 'rest', 'id'])
+      expect(wrapper.classes()).toContain('is-hidden-right')
+      expect(wrapper.classes()).not.toContain('is-hidden-left')
+      const box = wrapper.find('.t-table__scroll')
+      box.element.scrollLeft = 300
+      await box.trigger('scroll')
+      expect(wrapper.classes()).toContain('is-hidden-left')
+      expect(wrapper.classes()).not.toContain('is-hidden-right')
+      delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth
+      delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth
+      vi.unstubAllGlobals()
+    })
   })
 })

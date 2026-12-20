@@ -178,7 +178,7 @@ document.documentElement.dataset.tTheme = 'graphite'
 
 Стани й дані: `TDot`, `TEmpty`, `TSkeleton`, `TBanner`, `TDescriptionList`, `TStat`, `TMeter`, `TSteps`, `TImageThumbs`, `TMessageThread`, `THighlight`.
 
-Таблиці: `TTable`, `TDataTable` (таблиця з джерелом даних: масив або асинхронна функція сторінки, колонки, пейджер, стани завантаження / порожньо / помилка, `refresh()`, збережені сортування й ширини під `storageKey`, `fill` — рядки прокручуються всередині, заголовок і пейджер на місці), `TPager` (нижній рядок списку), `TSubList` (список у картці на `TTable`). Рецепт таблиць у застосунках t-platform: [`docs/tables.md`](https://github.com/vitaliysimkin/t-platform/blob/main/ui/packages/ui/docs/tables.md) у t-platform.
+Таблиці: `TTable`, `TDataTable` (таблиця з джерелом даних: масив або асинхронна функція сторінки, колонки, пейджер, стани завантаження / порожньо / помилка, `refresh()`, збережені сортування, ширини й закріплені колонки під `storageKey`, `fill` — рядки прокручуються всередині, заголовок і пейджер на місці), `TPager` (нижній рядок списку), `TSubList` (список у картці на `TTable`). Рецепт таблиць у застосунках t-platform: [`docs/tables.md`](https://github.com/vitaliysimkin/t-platform/blob/main/ui/packages/ui/docs/tables.md) у t-platform.
 
 Логи: `TLogPane`, `TLogView` (з `@vitaliysimkin/t-components/code-editor`).
 
