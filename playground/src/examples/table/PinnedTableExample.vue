@@ -18,7 +18,7 @@ const columns: TTableColumn<Release>[] = [
   { key: 'version', label: 'Version' },
   { key: 'updated', label: 'Updated' },
   { key: 'folder', label: 'Folder' },
-  { key: 'actions', label: '', align: 'right', pin: 'right', pinnable: false },
+  { key: 'actions', label: '', width: '110px', align: 'right', pin: 'right', pinnable: false, resizable: false },
 ]
 
 const rows: Release[] = [
@@ -27,7 +27,7 @@ const rows: Release[] = [
   { name: 'studio-8.1.5', platform: 'Windows', version: '8.1.5.2176', updated: '2026-11-21', folder: '/data/releases/studio-8.1.5' },
 ]
 
-const widths = ref<Record<string, number>>({ name: 140, platform: 170, version: 150, updated: 150, folder: 300, actions: 110 })
+const widths = ref<Record<string, number>>({ name: 140, platform: 170, version: 150, updated: 150, folder: 300 })
 const pinned = ref<TTablePinned>()
 </script>
 

@@ -462,6 +462,15 @@ describe('TTable', () => {
       expect(wrapper.emitted('update:widths')![0][0]).toEqual({ ...widths, id: 70 })
     })
 
+    it('resizable: false: no grip, its own width wins over a saved one', () => {
+      const wrapper = mount(TTable, {
+        props: { ...base, columns: pinnedColumns.map((c) => (c.key === 'id' ? { ...c, width: '56px', resizable: false } : c)), widths: { ...widths, id: 220 } },
+      })
+      expect(wrapper.find('th[data-column="id"] .t-table__resizer').exists()).toBe(false)
+      expect(wrapper.find('th[data-column="name"] .t-table__resizer').exists()).toBe(true)
+      expect(wrapper.find('col[data-column="id"]').attributes('style')).toContain('width: 56px')
+    })
+
     it('pinnable: the user pins and unpins, the icon tells the state, a locked column has no pin', async () => {
       const wrapper = mount(TTable, { props: { ...base, pinnable: true }, attachTo: document.body })
       const pin = (key: string) => wrapper.find(`th[data-column="${key}"] .t-table__pin`)

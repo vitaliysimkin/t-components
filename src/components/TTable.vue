@@ -33,6 +33,8 @@ export interface TTableColumn<Row = Record<string, unknown>> {
   pin?: 'left' | 'right'
   /** `false`: the user cannot pin or unpin this column (with the table `pinnable`), so `pin` always holds. */
   pinnable?: boolean
+  /** `false`: the user cannot resize this column (with the table `resizable`); it always has its `width` (px). */
+  resizable?: boolean
 }
 
 /** The columns pinned by the user (keys). */
@@ -465,8 +467,13 @@ let resizedJustNow = false
 
 /** Fill: the widths the browser gives the columns without a width of the user (measured, see `measureWidths`). */
 const autoWidths = ref<Record<string, number>>({})
-/** Width in px of a column: the user's (resizable), else the measured one (fill). */
+/** The width of a column the user cannot resize (`resizable: false`, `width` in px), else 0. */
+const lockedPx = (column?: TTableColumn<T>) =>
+  column?.resizable === false && /^[\d.]+px$/.test(column.width ?? '') ? parseFloat(column.width!) : 0
+/** Width in px of a column: the locked one, the user's (resizable), else the measured one (fill). */
 function pxOf(key: string): number {
+  const locked = lockedPx(props.columns.find((c) => c.key === key))
+  if (locked) return locked
   const own = props.resizable ? widthState.value[key] : undefined
   return own && own > 0 ? own : (props.fill ? autoWidths.value[key] ?? 0 : 0)
 }
@@ -556,7 +563,7 @@ function measureWidths() {
   const table = tableEl.value
   const headRow = rootEl.value?.querySelector<HTMLTableRowElement>('.t-table__head thead > tr')
   if (!props.fill || isCards.value || !table || !headRow) return
-  const open = props.columns.filter((c) => !(props.resizable && (widthState.value[c.key] ?? 0) > 0))
+  const open = props.columns.filter((c) => !lockedPx(c) && !(props.resizable && (widthState.value[c.key] ?? 0) > 0))
   if (!open.length) return
   const cols = Array.from(table.querySelectorAll<HTMLElement>(':scope > colgroup > col'))
   // the measured table is narrower: the browser cuts the scroll position to it
@@ -580,6 +587,7 @@ function measureWidths() {
   for (const th of Array.from(copy.querySelectorAll<HTMLElement>('th[data-column]'))) {
     next[th.dataset.column!] = Math.ceil(layoutWidth(th))
   }
+  for (const c of props.columns) if (lockedPx(c)) next[c.key] = lockedPx(c)
   const selectCell = copy.querySelector('.t-table__th--select')
   const select = selectCell ? layoutWidth(selectCell) : 0
   copy.remove()
@@ -887,7 +895,7 @@ function onResizeFit(column: TTableColumn<T>) {
                     />
                   </button>
                   <span
-                    v-if="props.resizable"
+                    v-if="props.resizable && column.resizable !== false"
                     class="t-table__resizer"
                     :class="{
                       'is-active': resizingKey === column.key,
@@ -1200,9 +1208,8 @@ function onResizeFit(column: TTableColumn<T>) {
   background: none;
 }
 
-/* The surface of some themes is translucent: under the header, the pager and the pinned columns lies the page colour, so no row shines through. */
-.t-table.is-sticky-header,
-.t-table.has-pins {
+/* The surface of some themes is translucent: under the header and the pager lies the page colour, so no row shines through. */
+.t-table.is-sticky-header {
   --t-table-ground: linear-gradient(var(--t-color-surface), var(--t-color-surface)), var(--t-color-app-bg);
 }
 
@@ -1516,8 +1523,9 @@ function onResizeFit(column: TTableColumn<T>) {
   }
 }
 
-/* Pinned columns: they stay at their edge over the cells that scroll sideways, so they are opaque: the table ground under the fill
-   of the row. The borders are of the cells (a collapsed border belongs to the table and does not stick). */
+/* Pinned columns: they stay at their edge over the cells that scroll sideways. They have no fill of their own, so they look as the
+   rest of the row on any ground (also a glass sheet); the cells that pass under them are blurred away. The borders are of the cells
+   (a collapsed border belongs to the table and does not stick). */
 .t-table.has-pins {
   isolation: isolate;
 }
@@ -1538,22 +1546,17 @@ function onResizeFit(column: TTableColumn<T>) {
 .t-table.has-pins .t-table__td.is-pinned {
   position: sticky;
   z-index: 1;
-  background: var(--t-table-ground);
 }
 
 .t-table.has-pins .t-table__th.is-pinned {
   position: sticky;
   z-index: 3;
-  background: var(--t-table-ground);
 }
 
-.t-table.has-pins .t-table__th.is-pinned.is-sortable:hover,
-.t-table.has-pins .t-table__tr:hover .t-table__td.is-pinned {
-  background: linear-gradient(var(--t-color-hover), var(--t-color-hover)), var(--t-table-ground);
-}
-
-.t-table.has-pins .t-table__tr.is-selected .t-table__td.is-pinned {
-  background: linear-gradient(var(--t-color-accent-plain-bg), var(--t-color-accent-plain-bg)), var(--t-table-ground);
+.t-table.is-hidden-left .is-pinned,
+.t-table.is-hidden-right .is-pinned {
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
 }
 
 /* The shadow on the inner edge, only while cells are hidden under it: --t-table-pin-shadow, --t-table-pin-shadow-size. The spread
