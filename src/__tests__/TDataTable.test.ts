@@ -50,6 +50,21 @@ describe('TDataTable', () => {
     expect(source).toHaveBeenCalledTimes(3)
   })
 
+  it('rows per page: the choice keeps the first shown row on the page, loads once and is saved', async () => {
+    const source = vi.fn(async () => ({ items: rows, total: 1000 }))
+    const w = make({ source, storageKey: 'size' })
+    await flushPromises()
+    await w.find('[aria-label="Page 4"]').trigger('click')
+    await flushPromises()
+    source.mockClear()
+    w.findComponent({ name: 'TPager' }).vm.$emit('update:limit', 100)
+    await flushPromises()
+    expect(source.mock.calls).toEqual([[{ offset: 100, limit: 100, sort: null }]])
+    expect(localStorage.getItem('size.pageSize')).toBe('100')
+    make({ source, storageKey: 'size' })
+    expect(source).toHaveBeenLastCalledWith({ offset: 0, limit: 100, sort: null })
+  })
+
   it('keeps the columns the user pinned under the storage key; garbage there is ignored', async () => {
     const two = [...columns, { key: 'id', label: 'ID' }]
     const w = make({ columns: two, pinnable: true, storageKey: 'x' })

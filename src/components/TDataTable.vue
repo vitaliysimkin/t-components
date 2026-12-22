@@ -30,9 +30,9 @@ const props = withDefaults(
     source: TDataSource<T>
     columns: TTableColumn<T>[]
     rowKey: string
-    /** Rows per page. */
+    /** Rows per page at first; the user chooses 25, 50, 100 or 200 in the pager. */
     pageSize?: number
-    /** The localStorage key prefix of the saved sort (`<key>.sort`), column widths (`<key>.widths`) and pinned columns (`<key>.pinned`); none = not saved. */
+    /** The localStorage key prefix of the saved sort (`<key>.sort`), rows per page (`<key>.pageSize`), column widths (`<key>.widths`) and pinned columns (`<key>.pinned`); none = not saved. */
     storageKey?: string
     /** Fill the parent height (TTable `fill`). */
     fill?: boolean
@@ -102,6 +102,19 @@ watch(sort, (v) => save('sort', v))
 watch(widths, (v) => save('widths', v))
 watch(pinned, (v) => save('pinned', v))
 
+/** The rows per page the user can choose, with the own one of the table. */
+const PAGE_SIZES = [25, 50, 100, 200]
+const sizes = computed(() => [...new Set([...PAGE_SIZES, props.pageSize])].sort((a, b) => a - b))
+const isSize = (v: unknown): v is number => typeof v === 'number' && sizes.value.includes(v)
+const size = ref(load('pageSize', isSize) ?? props.pageSize)
+watch(() => props.pageSize, (v) => (size.value = v))
+/** The page with the first row of the shown one. */
+function chooseSize(v: number) {
+  offset.value = Math.floor(offset.value / v) * v
+  size.value = v
+  save('pageSize', v)
+}
+
 const offset = ref(0)
 const remote = computed(() => typeof props.source === 'function')
 const list = computed<readonly T[]>(() => {
@@ -135,7 +148,7 @@ async function fetchPage() {
   loading.value = true
   error.value = null
   try {
-    const r = await s({ offset: offset.value, limit: props.pageSize, sort: sort.value })
+    const r = await s({ offset: offset.value, limit: size.value, sort: sort.value })
     if (id === request) page.value = r
   } catch (e) {
     if (id === request) {
@@ -146,7 +159,7 @@ async function fetchPage() {
     if (id === request) loading.value = false
   }
 }
-watch(offset, () => void fetchPage())
+watch([offset, size], () => void fetchPage())
 // a new sort or a new source (e.g. other filters) starts again from page 1
 watch([sort, () => props.source], () => {
   if (offset.value === 0) void fetchPage()
@@ -163,7 +176,7 @@ defineExpose({ refresh, loading })
 const rows = computed<T[]>(() =>
   remote.value
     ? ((page.value?.items ?? []) as T[])
-    : (sorted.value.slice(offset.value, offset.value + props.pageSize) as T[])
+    : (sorted.value.slice(offset.value, offset.value + size.value) as T[])
 )
 const total = computed(() => (remote.value ? page.value?.total : list.value.length))
 const hasMore = computed(() => !!page.value?.hasMore)
@@ -180,11 +193,13 @@ const hasMore = computed(() => !!page.value?.hasMore)
     :rows="rows"
     :row-key="rowKey"
     :loading="loading && rows.length === 0"
-    :page-size="pageSize"
+    :page-size="size"
+    :page-sizes="sizes"
     :total="total"
     :has-more="hasMore"
     :fill="fill"
     :resizable="resizable"
+    @update:page-size="chooseSize"
   >
     <template
       v-for="name in forwarded"

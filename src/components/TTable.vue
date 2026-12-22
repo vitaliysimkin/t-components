@@ -59,6 +59,8 @@ const props = withDefaults(
     clientSideSort?: boolean
     /** Rows per page. Set it to show the pager in the table footer. */
     pageSize?: number
+    /** The choices of the rows per page in the pager (`v-model:page-size`). */
+    pageSizes?: number[]
     /** Index of the first row of the page (`v-model:offset`). */
     offset?: number
     /** Total row count, when known; it disables Next on the last page. */
@@ -128,6 +130,7 @@ const props = withDefaults(
     size: 'default',
     clientSideSort: false,
     pageSize: undefined,
+    pageSizes: undefined,
     offset: 0,
     total: undefined,
     hasMore: false,
@@ -167,6 +170,7 @@ const emit = defineEmits<{
   (e: 'row-click', row: T, index: number): void
   (e: 'row-dblclick', row: T, index: number): void
   (e: 'update:offset', value: number): void
+  (e: 'update:pageSize', value: number): void
   (e: 'update:widths', value: Record<string, number>): void
   (e: 'update:pinned', value: TTablePinned): void
 }>()
@@ -406,10 +410,18 @@ const headId = `t-table-head-${useId()}`
 const scrollEl = ref<HTMLElement | null>(null)
 const headEl = ref<HTMLElement | null>(null)
 const gutter = ref(0)
+/** Height of the horizontal scrollbar of the box. */
+const gutterBottom = ref(0)
+/** There are more rows beyond the top or the bottom edge of the box: the edge has a shadow. */
+const moreAbove = ref(false)
+const moreBelow = ref(false)
 function syncHead() {
   const box = scrollEl.value
   if (!box) return
   gutter.value = box.offsetWidth - box.clientWidth
+  gutterBottom.value = box.offsetHeight - box.clientHeight
+  moreAbove.value = box.scrollTop > 2
+  moreBelow.value = box.scrollHeight - box.clientHeight - box.scrollTop > 2
   if (headEl.value) headEl.value.scrollLeft = box.scrollLeft
   syncPins()
 }
@@ -791,6 +803,13 @@ function onResizeFit(column: TTableColumn<T>) {
       </table>
     </div>
     <div
+      v-if="props.fill"
+      class="t-table__edge is-top"
+      :class="{ 'is-on': moreAbove }"
+    >
+      <div :style="{ right: `${gutter}px` }" />
+    </div>
+    <div
       ref="scrollEl"
       class="t-table__scroll"
       @scroll="syncHead"
@@ -1075,11 +1094,19 @@ function onResizeFit(column: TTableColumn<T>) {
         </tbody>
       </table>
     </div>
+    <div
+      v-if="props.fill"
+      class="t-table__edge is-bottom"
+      :class="{ 'is-on': moreBelow }"
+    >
+      <div :style="{ right: `${gutter}px`, bottom: `${gutterBottom}px` }" />
+    </div>
     <Pager
       v-if="hasPager"
       class="t-table__footer"
       :offset="props.offset"
       :limit="props.pageSize!"
+      :limits="props.pageSizes"
       :total="props.total"
       :has-more="props.hasMore"
       :count="props.rows.length"
@@ -1090,6 +1117,7 @@ function onResizeFit(column: TTableColumn<T>) {
       :of-text="props.ofText"
       :aria-label="props.pagesLabel"
       @update:offset="emit('update:offset', $event)"
+      @update:limit="emit('update:pageSize', $event)"
     >
       <template
         v-if="$slots.range"
@@ -1249,6 +1277,36 @@ function onResizeFit(column: TTableColumn<T>) {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+
+/* The edge with more rows beyond it: a zero-height box above and below the scroll box, its shadow lies over the rows. */
+.t-table__edge {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-duration);
+}
+
+.t-table__edge.is-on {
+  opacity: 1;
+}
+
+.t-table__edge > div {
+  position: absolute;
+  left: 0;
+  height: 16px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--t-shadow-color) 10%, transparent), transparent);
+}
+
+.t-table__edge.is-top > div {
+  top: 0;
+}
+
+.t-table__edge.is-bottom > div {
+  background: linear-gradient(to top, color-mix(in srgb, var(--t-shadow-color) 10%, transparent), transparent);
 }
 
 .t-table.is-fill .t-table__footer {

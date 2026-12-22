@@ -383,6 +383,20 @@ describe('TTable', () => {
     vi.unstubAllGlobals()
   })
 
+  it('fill: an edge with more rows beyond it has a shadow', async () => {
+    const wrapper = mount(TTable, { props: { columns, rows, rowKey: 'id', fill: true }, attachTo: document.body })
+    const box = wrapper.find<HTMLElement>('.t-table__scroll')
+    Object.defineProperty(box.element, 'scrollHeight', { value: 300 })
+    Object.defineProperty(box.element, 'clientHeight', { value: 100 })
+    const on = () => wrapper.findAll('.t-table__edge').map((e) => e.classes('is-on'))
+    await box.trigger('scroll')
+    expect(on()).toEqual([false, true])
+    box.element.scrollTop = 200
+    await box.trigger('scroll')
+    expect(on()).toEqual([true, false])
+    wrapper.unmount()
+  })
+
   it('fill: new rows keep the scroll position, though the measurement narrows the table for a moment', async () => {
     const wrapper = mount(TTable, { props: { columns, rows, rowKey: 'id', fill: true }, attachTo: document.body })
     await wrapper.vm.$nextTick()
