@@ -117,7 +117,7 @@ export function setMotion(setting: MotionSetting): void
 export function getMotionLevel(el?: Element): MotionLevel  // shared level helper
 ```
 
-- `setMotion(setting)` does everything synchronously, with no watcher: sets `currentMotion`, writes the setting to `localStorage` under key **`t-motion`** (this is the only place that persists), resolves it, sets `motionLevel` and `data-t-motion="full|reduced|off"` on `document.documentElement`.
+- `setMotion(setting)` does everything synchronously, with no watcher: sets `currentMotion`, resolves it, sets `motionLevel` and `data-t-motion="full|reduced|off"` on `document.documentElement`, then writes the setting to `localStorage` under key **`t-motion`** (this is the only place that persists). Without a working `localStorage` the setting applies until the page is reloaded.
 - `motionLevel` is a `readonly(shallowRef)` written only by the internal apply step (from `setMotion`, the initial restore and the OS change listener). It always equals the `<html>` attribute.
 - An explicit `full` / `reduced` / `off` overrides the OS. `setMotion('auto')` returns to following the OS.
 - `getMotionLevel(el)` returns the level of the nearest `[data-t-motion]` ancestor of `el` (including `el`), else the `<html>` level, else `full`. Every JS effect calls it before running; `off` → do nothing, `reduced` → simple fallback or nothing.

@@ -1,12 +1,14 @@
 import { ref, watch } from 'vue'
+import { readStorage, writeStorage } from './storage'
 
 export type Theme = 'light' | 'dark' | 'auto'
 
-const savedTheme = (typeof localStorage !== 'undefined'
-  ? (localStorage.getItem('theme') as Theme | null)
-  : null) ?? 'auto'
+const KEY = 'theme'
 
-export const currentTheme = ref<Theme>(savedTheme)
+// Other applications of the same origin may use the key too, so an unknown value counts as `auto`.
+const saved = readStorage(KEY)
+
+export const currentTheme = ref<Theme>(['light', 'dark'].includes(saved as string) ? (saved as Theme) : 'auto')
 
 function getIsDark(theme: Theme): boolean {
   if (theme === 'auto') {
@@ -28,8 +30,8 @@ if (typeof window !== 'undefined') {
   applyTheme(currentTheme.value)
 
   watch(currentTheme, (theme) => {
-    localStorage.setItem('theme', theme)
     applyTheme(theme)
+    writeStorage(KEY, theme)
   })
 
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {

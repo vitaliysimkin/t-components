@@ -150,7 +150,7 @@ const { currentTheme, applyTheme } = useTheme()
 document.documentElement.dataset.tTheme = 'graphite'
 ```
 
-За замовчанням режим `auto` — підхоплюється `prefers-color-scheme`. Вибір зберігається в `localStorage` під ключем `theme`.
+За замовчанням режим `auto` — підхоплюється `prefers-color-scheme`. Вибір зберігається в `localStorage` під ключем `theme`; невідоме значення під цим ключем означає `auto`. Якщо `localStorage` недоступний, вибір діє до перезавантаження сторінки.
 
 ### FOUC (flash of unstyled content)
 
@@ -159,11 +159,10 @@ document.documentElement.dataset.tTheme = 'graphite'
 ```html
 <script>
   (function () {
-    try {
-      var t = localStorage.getItem('theme') || 'auto'
-      var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
-      document.documentElement.classList.add(dark ? 'dark' : 'light')
-    } catch (e) {}
+    var t
+    try { t = localStorage.getItem('theme') } catch (e) {}
+    var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+    document.documentElement.classList.add(dark ? 'dark' : 'light')
   })()
 </script>
 ```

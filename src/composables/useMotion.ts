@@ -1,4 +1,5 @@
 import { readonly, ref, shallowRef } from 'vue'
+import { readStorage, writeStorage } from './storage'
 
 export type MotionLevel = 'full' | 'reduced' | 'off'
 export type MotionSetting = MotionLevel | 'auto'
@@ -7,7 +8,7 @@ const KEY = 't-motion'
 const QUERY = '(prefers-reduced-motion: reduce)'
 const isBrowser = typeof window !== 'undefined'
 
-const saved = isBrowser ? localStorage.getItem(KEY) : null
+const saved = isBrowser ? readStorage(KEY) : null
 
 const setting = ref<MotionSetting>(['full', 'reduced', 'off'].includes(saved as string) ? (saved as MotionSetting) : 'auto')
 const level = shallowRef<MotionLevel>('full')
@@ -23,8 +24,8 @@ function apply() {
 
 export function setMotion(next: MotionSetting) {
   setting.value = next
-  localStorage.setItem(KEY, next)
   apply()
+  writeStorage(KEY, next)
 }
 
 /** Level of the nearest `[data-t-motion]` ancestor of `el` (or `el` itself), else `<html>`, else `full`. */
