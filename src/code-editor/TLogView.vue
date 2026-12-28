@@ -9,7 +9,8 @@ import TCheckbox from '../components/TCheckbox.vue'
 import {
   logViewExtension, setLogFormat, setLogSearch, flashLogLines, type LogFormat, type LogSearchState,
 } from './logView'
-import { buildSearchRegExp, matchIndexAt, searchLines, type LogSearchResult } from './logSearch'
+import { runSearch } from './logSearchRunner'
+import { buildSearchRegExp, matchIndexAt, type LogSearchResult } from './logSearch'
 
 export interface TLogViewProps {
   text: string
@@ -26,6 +27,8 @@ export interface TLogViewProps {
   onlyMatchesLabel?: string
   noMatchesText?: string
   countText?: string
+  /** Shown when a search takes longer than two seconds and is ended */
+  searchTimeoutText?: string
 }
 
 const props = withDefaults(defineProps<TLogViewProps>(), {
@@ -41,6 +44,7 @@ const props = withDefaults(defineProps<TLogViewProps>(), {
   onlyMatchesLabel: 'Only matching lines',
   noMatchesText: 'No matches',
   countText: '{current} of {total}',
+  searchTimeoutText: 'Search took too long',
 })
 
 const SEARCH_DEBOUNCE_MS = 200
@@ -83,13 +87,36 @@ watch([query, caseSensitive, regexMode, wholeWord], () => {
   debounce = setTimeout(applyQuery, SEARCH_DEBOUNCE_MS)
 })
 
-onBeforeUnmount(() => clearTimeout(debounce))
-
-/** The text and its matches are shown together. */
-watch([activeRe, onlyMatches, () => props.text], () => {
-  const re = activeRe.value
-  show(re ? searchLines(props.text, re, onlyMatches.value) : noMatches(props.text))
+/** Ends the running search; null — none runs. */
+const stopSearch = shallowRef<(() => void) | null>(null)
+onBeforeUnmount(() => {
+  clearTimeout(debounce)
+  stopSearch.value?.()
 })
+
+watch([activeRe, onlyMatches], () => {
+  stopSearch.value?.()
+  result.value = noMatches(shown.value)
+  search()
+})
+// New text does not end a running search: a log that grows faster than the search would never get a result.
+watch(() => props.text, () => { if (!stopSearch.value) search() })
+
+/** The text and its matches are shown together, when the search is done. */
+function search() {
+  const text = props.text
+  stopSearch.value = activeRe.value && runSearch([text, activeRe.value, onlyMatches.value], (res) => {
+    stopSearch.value = null
+    if (res) {
+      show(res)
+      if (props.text !== text) search()
+    } else {
+      searchError.value = props.searchTimeoutText
+      activeRe.value = null // its watcher shows the whole text
+    }
+  })
+  if (!activeRe.value) show(noMatches(text))
+}
 
 async function show(res: LogSearchResult) {
   result.value = res
@@ -147,7 +174,7 @@ function onKey(ev: KeyboardEvent) {
 
 const countLabel = computed(() => {
   if (!activeRe.value) return ''
-  if (!matchCount.value) return props.noMatchesText
+  if (!matchCount.value) return stopSearch.value ? '' : props.noMatchesText
   return props.countText.replace('{current}', String(current.value + 1)).replace('{total}', String(matchCount.value))
 })
 </script>

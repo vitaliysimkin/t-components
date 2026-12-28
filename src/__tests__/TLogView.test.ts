@@ -1,8 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { render, fireEvent, waitFor } from '@testing-library/vue'
 import TLogView from '../code-editor/TLogView.vue'
 
 describe('TLogView', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
   it('the three toggles change the search', async () => {
     const { getByRole, container } = render(TLogView, { props: { text: 'Job\njob\njobs\nj.b' } })
     const count = (text: string) => waitFor(() => expect(container.querySelector('.t-log-view__count')!.textContent).toBe(text))
@@ -57,5 +59,39 @@ describe('TLogView', () => {
     expect(container.querySelector('.t-log-view__count')!.textContent).toBe('1 of 3')
     await fireEvent.click(getByRole('checkbox'))
     await waitFor(() => expect(lines()).toHaveLength(4))
+  })
+
+  it('ends a search that takes too long and keeps the text', async () => {
+    const terminate = vi.fn()
+    vi.stubGlobal('Worker', class { postMessage() {} terminate = terminate })
+    const { container, rerender } = render(TLogView, { props: { text: 'a\nb', searchTimeoutText: 'too long' } })
+    await waitFor(() => expect(container.querySelector('.cm-content')).toBeTruthy(), { timeout: 5000 })
+    const count = () => container.querySelector('.t-log-view__count')!.textContent
+    await fireEvent.update(container.querySelector('input')!, 'a')
+    await waitFor(() => expect(container.querySelector('.t-log-view__error')?.textContent.trim()).toBe('too long'), { timeout: 4000 })
+    expect(terminate).toHaveBeenCalled()
+    expect(count()).toBe('')
+    await rerender({ text: 'a\nb\nc' })
+    await waitFor(() => expect(container.querySelectorAll('.cm-line')).toHaveLength(3))
+  })
+
+  it('keeps a running search when the text grows, then searches the new text', async () => {
+    const workers: { args?: unknown[]; onmessage?: (e: { data: unknown }) => void }[] = []
+    vi.stubGlobal('Worker', class {
+      args?: unknown[]
+      constructor() { workers.push(this) }
+      postMessage(args: unknown[]) { this.args = args }
+      terminate() {}
+    })
+    const { container, rerender, unmount } = render(TLogView, { props: { text: 'a' } })
+    await fireEvent.update(container.querySelector('input')!, 'a')
+    await waitFor(() => expect(workers).toHaveLength(1))
+    expect(container.querySelector('.t-log-view__count')!.textContent).toBe('')
+    await rerender({ text: 'a\na' })
+    expect(workers).toHaveLength(1)
+    workers[0]!.onmessage!({ data: { text: 'a', positions: Int32Array.of(0, 1) } })
+    expect(workers.map((w) => w.args![0])).toEqual(['a', 'a\na'])
+    await waitFor(() => expect(container.querySelector('.t-log-view__count')!.textContent).toBe('1 of 1'))
+    unmount()
   })
 })

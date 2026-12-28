@@ -112,7 +112,7 @@ import { TMarkdown, renderMarkdown } from '@vitaliysimkin/t-components/markdown'
 
 ## Code editor
 
-`TLogView` — окрема частина пакета (у core-бандл не входить, глобально не реєструється): перегляд логу лише для читання на CodeMirror з підсвіткою записів log4net / NLog і пошуком (Ctrl+F: регістр, regex, ціле слово, «лише рядки зі збігами»). Потрібні ті самі optional peers CodeMirror, що й для `TCodeEditor`.
+`TLogView` — окрема частина пакета (у core-бандл не входить, глобально не реєструється): перегляд логу лише для читання на CodeMirror з підсвіткою записів log4net / NLog і пошуком (Ctrl+F: регістр, regex, ціле слово, «лише рядки зі збігами»). Потрібні ті самі optional peers CodeMirror, що й для `TCodeEditor`. Пошук працює у Web Worker і зупиняється через дві секунди; якщо застосунок має CSP, дозвольте `worker-src blob:`, інакше пошук іде на сторінці без обмеження часу.
 
 ```ts
 import { TLogView } from '@vitaliysimkin/t-components/code-editor'

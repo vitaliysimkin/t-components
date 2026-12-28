@@ -34,6 +34,7 @@ export function buildSearchRegExp(q: LogSearchQuery): { re: RegExp | null; error
 /**
  * Searches line by line with a global expression. Empty matches are not counted, but they keep the line
  * in the filter: `^(?!.*DEBUG)` shows the lines without DEBUG.
+ * `runSearch` sends the source of this function to a worker, so it must use nothing from outside of itself.
  */
 export function searchLines(text: string, re: RegExp, onlyMatches: boolean): LogSearchResult {
   const positions: number[] = []
