@@ -397,7 +397,7 @@ function handleKeydown(event: KeyboardEvent) {
           :placeholder="fieldPlaceholder"
           :clearable="clearable && !own"
           :size="size"
-          :suffix-icon="own ? undefined : isOpen ? 'system-uicons:chevron-up' : 'system-uicons:chevron-down'"
+          :suffix-icon="own ? undefined : isOpen ? 'ticon:chevron-up' : 'ticon:chevron-down'"
           v-bind="inputProps"
           @update:model-value="handleInputChange"
           @blur="handleBlur"
@@ -434,12 +434,12 @@ function handleKeydown(event: KeyboardEvent) {
             <Icon
               v-if="showClear"
               class="t-select__clear"
-              icon="system-uicons:close"
+              icon="ticon:close-thin"
               @click.stop="handleClear"
             />
             <Icon
               class="t-select__chevron"
-              :icon="isOpen ? 'system-uicons:chevron-up' : 'system-uicons:chevron-down'"
+              :icon="isOpen ? 'ticon:chevron-up' : 'ticon:chevron-down'"
             />
           </template>
         </TInput>

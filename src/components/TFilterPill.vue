@@ -192,7 +192,7 @@ function onKeydown(event: KeyboardEvent) {
           />
           <span class="t-filter-pill__label">{{ label }}:</span>
           <b class="t-filter-pill__value">{{ text }}</b>
-          <TIcon icon="system-uicons:chevron-down" />
+          <TIcon icon="ticon:chevron-down" />
         </button>
         <button
           v-if="removable"
@@ -233,7 +233,7 @@ function onKeydown(event: KeyboardEvent) {
             <TInput
               :model-value="query"
               size="small"
-              prefix-icon="system-uicons:search"
+              prefix-icon="ticon:search"
               :placeholder="searchPlaceholder"
               :aria-label="searchPlaceholder"
               @update:model-value="onSearch"

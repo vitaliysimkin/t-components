@@ -30,11 +30,20 @@ import { addIcon } from '@iconify/vue'
 //   ticon:chevron-right
 //   ticon:pin
 //   ticon:pin-filled
+//   ticon:chevron-up
+//   ticon:chevron-down
+//   ticon:close-thin
+//   ticon:plus
+//   ticon:search
+//   ticon:scale-contract
+//   ticon:scale-extend
 //
 // Licensing:
 //   - ticon:* glyphs are Material Symbols (Apache-2.0,
 //     https://www.apache.org/licenses/LICENSE-2.0) inlined as literals,
-//     EXCEPT ticon:pin and ticon:pin-filled (drawn for this set) and ticon:missing which is a Solar icon (CC BY 4.0,
+//     EXCEPT the line glyphs at the end (chevron-up, chevron-down, close-thin,
+//     plus, search, scale-contract, scale-extend), which are System UIcons (Unlicense),
+//     ticon:pin and ticon:pin-filled (drawn for this set) and ticon:missing which is a Solar icon (CC BY 4.0,
 //     https://creativecommons.org/licenses/by/4.0/) recoloured to #e11d48.
 // ---------------------------------------------------------------------------
 
@@ -218,4 +227,27 @@ addIcon('ticon:pin-filled', {
   width: 16,
   height: 16,
   body: `<path fill="currentColor" ${pinStroke} d="M5.5 2h5M6.5 2v4.2L4 9h8L9.5 6.2V2M8 9v5"/>`,
+})
+
+// --- Line glyphs (System UIcons, Unlicense, inlined) -----------------------
+
+const line = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"'
+addIcon('ticon:chevron-up', { width: 21, height: 21, body: `<path ${line} d="m6.5 12.5l4-4l4 4"/>` })
+addIcon('ticon:chevron-down', { width: 21, height: 21, body: `<path ${line} d="m14.5 8.5l-4 4l-4-4"/>` })
+addIcon('ticon:close-thin', { width: 21, height: 21, body: `<path ${line} d="m7.5 7.5l6 6m0-6l-6 6"/>` })
+addIcon('ticon:plus', { width: 21, height: 21, body: `<path ${line} d="M5.5 10.5h10m-5-5v10"/>` })
+addIcon('ticon:search', {
+  width: 21,
+  height: 21,
+  body: `<g ${line}><circle cx="8.5" cy="8.5" r="5"/><path d="M17.571 17.5L12 12"/></g>`,
+})
+addIcon('ticon:scale-contract', {
+  width: 21,
+  height: 21,
+  body: `<path ${line} d="m15.5 9.5l-4 .022V5.5m-2 10.023v-4l-4-.023"/>`,
+})
+addIcon('ticon:scale-extend', {
+  width: 21,
+  height: 21,
+  body: `<path ${line} d="M15.5 9.5V5.522l-4-.022m-2 10.023h-4V11.5"/>`,
 })

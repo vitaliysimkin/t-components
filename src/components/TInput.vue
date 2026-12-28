@@ -102,7 +102,7 @@ const handleClear = () => {
       >
       <Icon
         v-if="clearable && modelValue && !disabled"
-        icon="system-uicons:close"
+        icon="ticon:close-thin"
         class="t-input-icon t-input-icon--clear"
         @click="handleClear"
       />

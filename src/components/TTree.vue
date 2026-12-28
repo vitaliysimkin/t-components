@@ -302,7 +302,7 @@ function onToggleClick(event: MouseEvent, node: TTreeNode<T>) {
           @click="onToggleClick($event, node)"
         >
           <Icon
-            :icon="isExpanded(node.key) ? 'system-uicons:chevron-up' : 'system-uicons:chevron-down'"
+            :icon="isExpanded(node.key) ? 'ticon:chevron-up' : 'ticon:chevron-down'"
             class="t-tree__toggle-icon"
             aria-hidden="true"
           />

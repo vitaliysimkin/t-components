@@ -112,7 +112,7 @@ const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim()
 /** The row "Add …" for a text that is not the name of a record. */
 const createRow = (text: string, list: TPickerItem[]): Option[] =>
   props.create && text && ![...list, ...pickedItems.value].some(x => same(x.label, text))
-    ? [option({ id: CREATE, label: props.createLabel(text), icon: 'system-uicons:plus' }, CREATE)]
+    ? [option({ id: CREATE, label: props.createLabel(text), icon: 'ticon:plus' }, CREATE)]
     : []
 const options = computed<Option[]>(() => {
   const list = props.items.filter(x => props.mode !== 'multi' || !picked.value.includes(x.id))
