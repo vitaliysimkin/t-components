@@ -113,8 +113,10 @@ function buildSyntax(view: EditorView, enabled: boolean): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>()
   const doc = view.state.doc
   const marks: Range<Decoration>[] = []
+  let pos = 0
   for (const { from, to } of view.visibleRanges) {
-    for (let pos = from; pos <= to;) {
+    // A long line can be in several visible ranges; it is handled once.
+    for (pos = Math.max(pos, from); pos <= to;) {
       const line = doc.lineAt(pos)
       marks.length = 0
       if (!parseLogLine(line.text, line.from, marks) && line.length > 0) {

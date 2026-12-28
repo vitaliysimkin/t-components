@@ -95,3 +95,29 @@ describe('TLogView', () => {
     unmount()
   })
 })
+
+describe('TLogView with long lines', () => {
+  // The editor leaves out the middle of a line this long, so the line is visible in several parts.
+  it.each([6000, 40000])('marks long lines of %i characters once', async (length) => {
+    const long = `'q' ${'abcd '.repeat(length / 5)}`
+    const { container } = render(TLogView, { props: { text: `2026-10-05 12:00:01 INFO a - ${long}\n${long}\n2026-10-05 12:00:02 ERROR a - tail` } })
+    await waitFor(() => expect(container.querySelector('.cm-content')).toBeTruthy(), { timeout: 5000 })
+    const texts = (cls: string) => [...container.querySelectorAll(cls)].map((e) => e.textContent)
+    expect(texts('.lx-lv')).toEqual(['INFO', 'ERROR'])
+    expect(texts('.lx-s')).toEqual(["'q'", "'q'"])
+    expect(texts('.lx-cont')).toHaveLength(1)
+  })
+
+  it('marks the next search after a step inside a long line', async () => {
+    const { container } = render(TLogView, { props: { text: `needle ${'abcd '.repeat(1200)}needle\ntail` } })
+    await waitFor(() => expect(container.querySelector('.cm-content')).toBeTruthy(), { timeout: 5000 })
+    const hits = () => [...container.querySelectorAll('.lx-hit')].map((e) => e.textContent)
+    const input = container.querySelector('input')!
+    await fireEvent.update(input, 'needle')
+    await waitFor(() => expect(container.querySelector('.t-log-view__count')!.textContent).toBe('1 of 2'))
+    await fireEvent.keyDown(input, { key: 'Enter' })
+    expect(container.querySelector('.t-log-view__count')!.textContent).toBe('2 of 2')
+    await fireEvent.update(input, 'tail')
+    await waitFor(() => expect(hits()).toEqual(['tail']))
+  })
+})
