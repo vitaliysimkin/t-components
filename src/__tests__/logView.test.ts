@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Range, Decoration } from '@codemirror/state'
-import { buildSearchRegExp, filterMatchingLines, parseLogLine } from '../code-editor/logView'
+import { parseLogLine } from '../code-editor/logView'
 
 function classes(line: string) {
   const out: Range<Decoration>[] = []
@@ -30,17 +30,5 @@ describe('logView', () => {
 
   it('treats a line without a date as a continuation', () => {
     expect(classes('   at Foo.Bar()').ok).toBe(false)
-  })
-
-  it('keeps only matching lines', () => {
-    const { re } = buildSearchRegExp({ text: 'err', caseSensitive: false, regex: false, wholeWord: false })
-    expect(filterMatchingLines('a\nERROR b\nc\nerr d', re!)).toBe('ERROR b\nerr d')
-  })
-
-  it('builds whole-word, regex and invalid expressions', () => {
-    const word = buildSearchRegExp({ text: 'a.b', caseSensitive: true, regex: false, wholeWord: true }).re!
-    expect(word.test('x a.b y')).toBe(true)
-    expect(new RegExp(word.source).test('axb')).toBe(false)
-    expect(buildSearchRegExp({ text: '(', caseSensitive: false, regex: true, wholeWord: false }).error).toBeTruthy()
   })
 })

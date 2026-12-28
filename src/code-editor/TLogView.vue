@@ -7,9 +7,9 @@ import TButton from '../components/TButton.vue'
 import TToggleButton from '../components/TToggleButton.vue'
 import TCheckbox from '../components/TCheckbox.vue'
 import {
-  buildSearchRegExp, filterMatchingLines, findMatches, logViewExtension, setLogFormat, setLogSearch,
-  flashLogLines, type LogFormat, type LogSearchState,
+  logViewExtension, setLogFormat, setLogSearch, flashLogLines, type LogFormat, type LogSearchState,
 } from './logView'
+import { buildSearchRegExp, matchIndexAt, searchLines, type LogSearchResult } from './logSearch'
 
 export interface TLogViewProps {
   text: string
@@ -44,7 +44,6 @@ const props = withDefaults(defineProps<TLogViewProps>(), {
 })
 
 const SEARCH_DEBOUNCE_MS = 200
-const MAX_MATCH_POSITIONS = 100_000
 
 const editor = ref<InstanceType<typeof TCodeEditor>>()
 const searchWrap = ref<HTMLElement>()
@@ -55,23 +54,21 @@ const wholeWord = ref(false)
 const onlyMatches = ref(false)
 const searchError = ref<string | null>(null)
 const activeRe = shallowRef<RegExp | null>(null)
-const matches = shallowRef<{ from: number; to: number }[]>([])
-const totalMatches = ref(0)
-const current = ref(-1)
+const noMatches = (text: string): LogSearchResult => ({ text, positions: new Int32Array() })
+const result = shallowRef(noMatches(props.text))
+/** Number of the current match, from 0. */
+const current = ref(0)
+const shown = computed(() => result.value.text)
+const matchCount = computed(() => result.value.positions.length / 2)
 
 const view = () => editor.value?.view ?? null
 
-function searchState(): LogSearchState {
-  return { re: activeRe.value, current: matches.value[current.value] ?? null }
-}
+const searchState = (): LogSearchState => ({ positions: result.value.positions, current: current.value })
 
 const extension = logViewExtension({
   initialFormat: () => props.format,
   initialSearch: searchState,
-  onFind: focusSearch,
 })
-
-const shown = computed(() => (onlyMatches.value && activeRe.value ? filterMatchingLines(props.text, activeRe.value) : props.text))
 
 let debounce: ReturnType<typeof setTimeout> | undefined
 function applyQuery() {
@@ -85,19 +82,22 @@ watch([query, caseSensitive, regexMode, wholeWord], () => {
   clearTimeout(debounce)
   debounce = setTimeout(applyQuery, SEARCH_DEBOUNCE_MS)
 })
+
 onBeforeUnmount(() => clearTimeout(debounce))
 
-watch([activeRe, shown], async () => {
+/** The text and its matches are shown together. */
+watch([activeRe, onlyMatches, () => props.text], () => {
   const re = activeRe.value
-  const res = re ? findMatches(shown.value, re, MAX_MATCH_POSITIONS) : { positions: [], total: 0 }
-  matches.value = res.positions
-  totalMatches.value = res.total
-  const top = view()?.viewport.from ?? 0
-  const idx = res.positions.findIndex((m) => m.from >= top)
-  current.value = res.positions.length ? Math.max(idx, 0) : -1
+  show(re ? searchLines(props.text, re, onlyMatches.value) : noMatches(props.text))
+})
+
+async function show(res: LogSearchResult) {
+  result.value = res
+  // The first match from the top of the view, or the first of all.
+  current.value = matchIndexAt(res.positions, view()?.viewport.from ?? 0) % matchCount.value || 0
   await nextTick()
   reveal()
-})
+}
 
 // Appended text (old text is a prefix of the new): flash the new lines once the editor has the doc.
 watch(shown, (next, prev) => {
@@ -110,22 +110,18 @@ watch(() => props.format, (f) => view()?.dispatch({ effects: setLogFormat.of(f) 
 function reveal() {
   const v = view()
   if (!v) return
-  const m = matches.value[current.value]
-  if (m && m.to <= v.state.doc.length) {
-    v.dispatch({
-      selection: { anchor: m.from, head: m.to },
-      effects: [setLogSearch.of(searchState()), EditorView.scrollIntoView(m.from, { y: 'center' })],
-    })
-  } else {
-    v.dispatch({ effects: setLogSearch.of({ re: activeRe.value, current: null }) })
-  }
+  const effects = setLogSearch.of(searchState())
+  const [anchor, head] = result.value.positions.subarray(current.value * 2)
+  v.dispatch(head! <= v.state.doc.length
+    ? { selection: { anchor: anchor!, head }, effects: [effects, EditorView.scrollIntoView(anchor!, { y: 'center' })] }
+    : { effects })
 }
 
 function go(delta: number) {
   if (debounce) applyQuery()
-  const n = matches.value.length
+  const n = matchCount.value
   if (!n) return
-  current.value = ((current.value < 0 ? (delta > 0 ? -1 : 0) : current.value) + delta + n) % n
+  current.value = (current.value + delta + n) % n
   reveal()
 }
 
@@ -144,14 +140,15 @@ function focusSearch() {
 function onKey(ev: KeyboardEvent) {
   if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'f') {
     ev.preventDefault()
+    ev.stopPropagation() // the editor has its own search panel on this key
     focusSearch()
   }
 }
 
 const countLabel = computed(() => {
   if (!activeRe.value) return ''
-  if (!totalMatches.value) return props.noMatchesText
-  return props.countText.replace('{current}', String(current.value + 1)).replace('{total}', String(totalMatches.value))
+  if (!matchCount.value) return props.noMatchesText
+  return props.countText.replace('{current}', String(current.value + 1)).replace('{total}', String(matchCount.value))
 })
 </script>
 
@@ -159,7 +156,7 @@ const countLabel = computed(() => {
   <div
     class="t-log-view"
     :class="{ 't-log-view--fill': height === 'fill' }"
-    @keydown="onKey"
+    @keydown.capture="onKey"
   >
     <div
       class="t-log-view__search"
@@ -218,7 +215,7 @@ const countLabel = computed(() => {
         icon="ticon:arrow-up"
         :title="prevLabel"
         :aria-label="prevLabel"
-        :disabled="!matches.length"
+        :disabled="!matchCount"
         @click="go(-1)"
       />
       <TButton
@@ -228,7 +225,7 @@ const countLabel = computed(() => {
         icon="ticon:arrow-down"
         :title="nextLabel"
         :aria-label="nextLabel"
-        :disabled="!matches.length"
+        :disabled="!matchCount"
         @click="go(1)"
       />
       <span class="t-log-view__count">{{ countLabel }}</span>

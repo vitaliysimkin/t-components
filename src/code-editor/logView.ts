@@ -1,57 +1,19 @@
 // Log viewer extension for CodeMirror 6: log4net / NLog entry highlighting and search-match marks.
 // Both layouts share one line shape: `date [thread] LEVEL user logger method - message`; thread/user/logger/method are optional.
 // A line without a leading date continues the previous entry (stack trace etc.).
-// Decorations are built only for `view.visibleRanges`; the full-text search runs in the component.
-import { type Extension, Prec, type Range, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state'
+// Decorations are built only for `view.visibleRanges`; the search itself is in `logSearch.ts`.
+import { type Extension, type Range, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
+import { matchIndexAt } from './logSearch'
 
 /** `auto` — highlight when the first lines contain dated entries; log4net and NLog share one parser. */
 export type LogFormat = 'auto' | 'log4net' | 'nlog' | 'none'
 
 export interface LogSearchState {
-  /** Global (`g`) expression, or null — no search. */
-  re: RegExp | null
-  /** Current match, highlighted brighter. */
-  current: { from: number; to: number } | null
-}
-
-export interface LogSearchQuery {
-  text: string
-  caseSensitive: boolean
-  regex: boolean
-  wholeWord: boolean
-}
-
-/** Search expression: null for an empty query; `error` for an invalid regular expression. */
-export function buildSearchRegExp(q: LogSearchQuery): { re: RegExp | null; error: string | null } {
-  if (!q.text) return { re: null, error: null }
-  let source = q.regex ? q.text : q.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  if (q.wholeWord) source = `\\b(?:${source})\\b`
-  try {
-    return { re: new RegExp(source, q.caseSensitive ? 'g' : 'gi'), error: null }
-  } catch (e) {
-    return { re: null, error: e instanceof Error ? e.message : String(e) }
-  }
-}
-
-/** All matches (positions up to `limit`, full count in `total`); empty matches are skipped. */
-export function findMatches(text: string, re: RegExp, limit: number): { positions: { from: number; to: number }[]; total: number } {
-  const positions: { from: number; to: number }[] = []
-  let total = 0
-  const r = new RegExp(re.source, re.flags)
-  let m: RegExpExecArray | null
-  while ((m = r.exec(text)) !== null) {
-    if (m[0].length === 0) { r.lastIndex++; continue }
-    if (positions.length < limit) positions.push({ from: m.index, to: m.index + m[0].length })
-    total++
-  }
-  return { positions, total }
-}
-
-/** Only the lines that contain a match. */
-export function filterMatchingLines(text: string, re: RegExp): string {
-  const r = new RegExp(re.source, re.flags.replace('g', ''))
-  return text.split('\n').filter((l) => r.test(l)).join('\n')
+  /** Matches as `from, to, from, to, …`, in the order of the text. */
+  positions: Int32Array
+  /** Number of the current match, from 0, highlighted brighter. */
+  current: number
 }
 
 export const setLogFormat = StateEffect.define<LogFormat>()
@@ -166,36 +128,24 @@ function buildSyntax(view: EditorView, enabled: boolean): DecorationSet {
   return builder.finish()
 }
 
-function buildHits(view: EditorView, s: LogSearchState): DecorationSet {
-  if (!s.re) return Decoration.none
+function buildHits(view: EditorView, { positions, current }: LogSearchState): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>()
-  const doc = view.state.doc
-  const r = new RegExp(s.re.source, s.re.flags)
+  let i = 0
   for (const { from, to } of view.visibleRanges) {
-    for (let pos = from; pos <= to;) {
-      const line = doc.lineAt(pos)
-      r.lastIndex = 0
-      let m: RegExpExecArray | null
-      while ((m = r.exec(line.text)) !== null) {
-        if (m[0].length === 0) { r.lastIndex++; continue }
-        const a = line.from + m.index
-        const b = a + m[0].length
-        builder.add(a, b, s.current && s.current.from === a && s.current.to === b ? D.cur : D.hit)
-      }
-      pos = line.to + 1
-    }
+    // A match over two visible ranges is marked once: the number never goes back.
+    i = Math.max(i, matchIndexAt(positions, from))
+    for (; positions[i * 2]! < to; i++) builder.add(positions[i * 2]!, positions[i * 2 + 1]!, i === current ? D.cur : D.hit)
   }
   return builder.finish()
 }
 
 /**
  * Log viewer extension. `initial*` seed the state fields when the editor is created;
- * later changes go through `setLogFormat` / `setLogSearch` effects. `onFind` — Ctrl+F in the editor.
+ * later changes go through `setLogFormat` / `setLogSearch` effects.
  */
 export function logViewExtension(opts: {
   initialFormat: () => LogFormat
   initialSearch: () => LogSearchState
-  onFind: () => void
 }): Extension {
   const formatField = StateField.define<LogFormat>({
     create: opts.initialFormat,
@@ -203,11 +153,8 @@ export function logViewExtension(opts: {
   })
   const searchField = StateField.define<LogSearchState>({
     create: opts.initialSearch,
-    update: (v, tr) => {
-      let next = tr.docChanged ? { re: v.re, current: null } : v
-      for (const e of tr.effects) if (e.is(setLogSearch)) next = e.value
-      return next
-    },
+    // The component sends the matches right after the new text; until then there are none.
+    update: (v, tr) => tr.effects.reduce((acc, e) => (e.is(setLogSearch) ? e.value : acc), tr.docChanged ? { positions: new Int32Array(), current: 0 } : v),
   })
 
   // Any later document change drops the flash; the CSS animation has played by then.
@@ -258,16 +205,5 @@ export function logViewExtension(opts: {
     }
   }, { decorations: (p) => p.decorations })
 
-  const findKey = Prec.highest(EditorView.domEventHandlers({
-    keydown: (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'f') {
-        ev.preventDefault()
-        opts.onFind()
-        return true
-      }
-      return false
-    },
-  }))
-
-  return [formatField, searchField, flashField, syntax, hits, findKey]
+  return [formatField, searchField, flashField, syntax, hits]
 }
