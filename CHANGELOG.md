@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-28
+
 ### Added
 - `TLogView`: проп `searchTimeoutText` — текст, коли пошук зупинено, бо він триває понад дві секунди.
 - Іконки `ticon:chevron-up`, `ticon:chevron-down`, `ticon:close-thin`, `ticon:plus`, `ticon:search`, `ticon:scale-contract`, `ticon:scale-extend`.
