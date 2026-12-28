@@ -101,6 +101,25 @@ describe('renderMarkdown', () => {
     renderMarkdown(source)
     expect(performance.now() - start).toBeLessThan(400)
   }, 60000)
+
+  it('keeps marks in the address of a link', () => {
+    for (const url of ['https://a.b/x__init__y', 'https://a.b/?q=*x*', 'https://a.b/~~x~~', 'https://a.b/**x**', 'https://a.b/?q=`c`']) {
+      expect(renderMarkdown(`**[*t*](${url})**`)).toBe(
+        `<p><strong><a href="${url}" target="_blank" rel="noopener noreferrer"><em>t</em></a></strong></p>`)
+    }
+    expect(renderMarkdown('[t](/`"<b>`)')).toContain('<a href="/`&quot;&lt;b&gt;`" ')
+  })
+
+  it('ignores NUL in the source', () => {
+    expect(renderMarkdown('`x` a \u00000\u0000')).toBe('<p><code>x</code> a 0</p>')
+  })
+
+  it('shows quotes deeper than 50 levels as text', () => {
+    const levels = (n: number) => renderMarkdown('>'.repeat(n) + 'a')
+    expect(levels(50)).toBe('<blockquote>'.repeat(50) + '<p>a</p>' + '</blockquote>'.repeat(50))
+    expect(levels(52)).toBe('<blockquote>'.repeat(50) + '<p>&gt;&gt;a</p>' + '</blockquote>'.repeat(50))
+    expect(levels(20000).match(/<blockquote>/g)).toHaveLength(50)
+  })
 })
 
 describe('TMarkdown', () => {

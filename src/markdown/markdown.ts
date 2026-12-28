@@ -12,8 +12,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 const SAFE_URL = /^(https?:\/\/|\/|#)/i
 
-/** [text](url) → link. One pass: a failed "[" is not searched again from the next one. */
-function renderLinks(s: string): string {
+/** [text](url) → link; `openTag` gives its opening tag. One pass: a failed "[" is not searched again from the next one. */
+function renderLinks(s: string, openTag: (url: string) => string): string {
   let out = ''
   let done = 0
   let stop = -1 // the first ")" or whitespace at or after the last address start
@@ -29,7 +29,7 @@ function renderLinks(s: string): string {
         const url = s.slice(from, stop)
         next = stop + 1
         if (SAFE_URL.test(url)) {
-          out += `${s.slice(done, open)}<a href="${url}" target="_blank" rel="noopener noreferrer">${s.slice(open + 1, close)}</a>`
+          out += `${s.slice(done, open)}${openTag(url)}${s.slice(open + 1, close)}</a>`
           done = next
         }
       }
@@ -43,17 +43,20 @@ const wrap = (tag: string) => (m: string, text?: string) => text === undefined ?
 
 /** Inline markup within one block. */
 function renderInline(src: string): string {
-  const codes: string[] = []
-  // `code` → placeholder, so other markup inside it is not parsed
-  let s = src.replace(/`([^`]+)`/g, (_, c: string) => `\u0000${codes.push(`<code>${esc(c)}</code>`) - 1}\u0000`)
+  // finished HTML → placeholder, so other markup inside it is not parsed; the source has no NUL (see renderMarkdown)
+  const kept: string[] = []
+  const keep = (html: string) => `\u0000${kept.push(html) - 1}\u0000`
+  const restore = (text: string) => text.replace(/\u0000(\d+)\u0000/g, (_, i: string) => kept[Number(i)] ?? '')
+  let s = src.replace(/`([^`]+)`/g, (_, c: string) => keep(`<code>${esc(c)}</code>`))
   s = esc(s)
-  s = renderLinks(s)
+  // backquotes in an address belong to the address: put them back in place of the code tags
+  s = renderLinks(s, (url) => keep(`<a href="${restore(url).replace(/<\/?code>/g, '`')}" target="_blank" rel="noopener noreferrer">`))
   // the second branch takes the rest of the text: without a closing mark here there is none for a later opening either
   s = s.replace(/\*\*(?=\S)(?:([\s\S]*?\S)\*\*|[\s\S]+)/g, wrap('strong'))
   s = s.replace(/__(?=\S)(?:([\s\S]*?\S)__|[\s\S]+)/g, wrap('strong'))
   s = s.replace(/~~(?=\S)(?:([\s\S]*?\S)~~|[\s\S]+)/g, wrap('del'))
   s = s.replace(/(^|[^*\w])\*(?=\S)([^*]*?\S)\*(?![*\w])/g, '$1<em>$2</em>')
-  return s.replace(/\u0000(\d+)\u0000/g, (_, i: string) => codes[Number(i)] ?? '')
+  return restore(s)
 }
 
 const FENCE = /^\s*```/
@@ -117,14 +120,22 @@ function renderList(items: ListItem[], from: number, to: number): string {
   return `<${tag}>${html}</${tag}>`
 }
 
+/** Deeper quotes stay plain text: each level is one more recursion. */
+const MAX_QUOTE_DEPTH = 50
+
 /** Markdown → safe HTML (for v-html). */
 export function renderMarkdown(src: string): string {
   // U+2028 and U+2029 end a line too: "." does not match them, so the patterns below would backtrack
-  const lines = src.replace(/\r\n?|[\u2028\u2029]/g, '\n').split('\n')
+  const lines = src.replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/\u0000/g, '').split('\n')
+  return renderBlocks(lines, 0)
+}
+
+function renderBlocks(lines: string[], depth: number): string {
+  const isQuote = (line: string) => depth < MAX_QUOTE_DEPTH && QUOTE.test(line)
   const out: string[] = []
   let i = 0
   const startsBlock = (k: number) =>
-    FENCE.test(lines[k]!) || HEADING.test(lines[k]!) || HR.test(lines[k]!) || LIST.test(lines[k]!) || QUOTE.test(lines[k]!) || isTableStart(lines, k)
+    FENCE.test(lines[k]!) || HEADING.test(lines[k]!) || HR.test(lines[k]!) || LIST.test(lines[k]!) || isQuote(lines[k]!) || isTableStart(lines, k)
 
   while (i < lines.length) {
     const line = lines[i]!
@@ -153,10 +164,10 @@ export function renderMarkdown(src: string): string {
       out.push(renderTable(rows))
       continue
     }
-    if (QUOTE.test(line)) {
+    if (isQuote(line)) {
       const q: string[] = []
-      while (i < lines.length && QUOTE.test(lines[i]!)) q.push(QUOTE.exec(lines[i++]!)![1]!)
-      out.push(`<blockquote>${renderMarkdown(q.join('\n'))}</blockquote>`)
+      while (i < lines.length && isQuote(lines[i]!)) q.push(QUOTE.exec(lines[i++]!)![1]!)
+      out.push(`<blockquote>${renderBlocks(q, depth + 1)}</blockquote>`)
       continue
     }
     if (LIST.test(line)) {
