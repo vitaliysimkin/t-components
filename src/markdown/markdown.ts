@@ -12,30 +12,68 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 const SAFE_URL = /^(https?:\/\/|\/|#)/i
 
+/** [text](url) → link. One pass: a failed "[" is not searched again from the next one. */
+function renderLinks(s: string): string {
+  let out = ''
+  let done = 0
+  let stop = -1 // the first ")" or whitespace at or after the last address start
+  let open = s.indexOf('[')
+  while (open >= 0) {
+    const close = s.indexOf(']', open + 1)
+    if (close < 0) break
+    const from = close + 2
+    let next = close + 1
+    if (close > open + 1 && s[next] === '(') {
+      if (stop < from) for (stop = from; stop < s.length && !/[)\s]/.test(s[stop]!); stop++);
+      if (stop > from && s[stop] === ')') {
+        const url = s.slice(from, stop)
+        next = stop + 1
+        if (SAFE_URL.test(url)) {
+          out += `${s.slice(done, open)}<a href="${url}" target="_blank" rel="noopener noreferrer">${s.slice(open + 1, close)}</a>`
+          done = next
+        }
+      }
+    }
+    open = s.indexOf('[', next)
+  }
+  return out + s.slice(done)
+}
+
+const wrap = (tag: string) => (m: string, text?: string) => text === undefined ? m : `<${tag}>${text}</${tag}>`
+
 /** Inline markup within one block. */
 function renderInline(src: string): string {
   const codes: string[] = []
   // `code` → placeholder, so other markup inside it is not parsed
   let s = src.replace(/`([^`]+)`/g, (_, c: string) => `\u0000${codes.push(`<code>${esc(c)}</code>`) - 1}\u0000`)
   s = esc(s)
-  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, text: string, url: string) =>
-    SAFE_URL.test(url) ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>` : m)
-  s = s.replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>')
-  s = s.replace(/__(?=\S)([\s\S]*?\S)__/g, '<strong>$1</strong>')
-  s = s.replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<del>$1</del>')
+  s = renderLinks(s)
+  // the second branch takes the rest of the text: without a closing mark here there is none for a later opening either
+  s = s.replace(/\*\*(?=\S)(?:([\s\S]*?\S)\*\*|[\s\S]+)/g, wrap('strong'))
+  s = s.replace(/__(?=\S)(?:([\s\S]*?\S)__|[\s\S]+)/g, wrap('strong'))
+  s = s.replace(/~~(?=\S)(?:([\s\S]*?\S)~~|[\s\S]+)/g, wrap('del'))
   s = s.replace(/(^|[^*\w])\*(?=\S)([^*]*?\S)\*(?![*\w])/g, '$1<em>$2</em>')
   return s.replace(/\u0000(\d+)\u0000/g, (_, i: string) => codes[Number(i)] ?? '')
 }
 
 const FENCE = /^\s*```/
-const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/
+const HEADING = /^\s{0,3}(#{1,6})\s+(.*)$/
 const HR = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/
 const LIST = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/
 const QUOTE = /^\s{0,3}>\s?(.*)$/
-const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
+// for a trimmed line: two neighbouring \s* would share a run of spaces in every possible way
+const TABLE_SEP = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/
+
+/** Heading text without the closing "#" marks. */
+function headingText(s: string): string {
+  const t = s.trimEnd()
+  let end = t.length
+  while (t[end - 1] === '#') end--
+  return t.slice(0, end).trimEnd()
+}
 
 const isTableStart = (lines: string[], i: number) =>
-  lines[i]!.includes('|') && i + 1 < lines.length && lines[i + 1]!.includes('-') && TABLE_SEP.test(lines[i + 1]!)
+  lines[i]!.includes('|') && i + 1 < lines.length && lines[i + 1]!.includes('-') && TABLE_SEP.test(lines[i + 1]!.trim())
 
 function splitRow(line: string): string[] {
   let t = line.trim()
@@ -81,7 +119,8 @@ function renderList(items: ListItem[], from: number, to: number): string {
 
 /** Markdown → safe HTML (for v-html). */
 export function renderMarkdown(src: string): string {
-  const lines = src.replace(/\r\n?/g, '\n').split('\n')
+  // U+2028 and U+2029 end a line too: "." does not match them, so the patterns below would backtrack
+  const lines = src.replace(/\r\n?|[\u2028\u2029]/g, '\n').split('\n')
   const out: string[] = []
   let i = 0
   const startsBlock = (k: number) =>
@@ -102,7 +141,7 @@ export function renderMarkdown(src: string): string {
     const h = HEADING.exec(line)
     if (h) {
       const level = Math.min(h[1]!.length + 2, 6)
-      out.push(`<h${level}>${renderInline(h[2]!)}</h${level}>`)
+      out.push(`<h${level}>${renderInline(headingText(h[2]!))}</h${level}>`)
       i++
       continue
     }

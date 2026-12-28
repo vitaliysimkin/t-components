@@ -58,6 +58,49 @@ describe('renderMarkdown', () => {
   it('joins an indented line to its list item', () => {
     expect(renderMarkdown('1. a\n   b\n2. c')).toBe('<ol><li>a<br>b</li><li>c</li></ol>')
   })
+
+  it('drops the closing marks of a heading', () => {
+    expect(renderMarkdown('# a ##  ')).toBe('<h3>a</h3>')
+    expect(renderMarkdown('# a # #')).toBe('<h3>a #</h3>')
+    expect(renderMarkdown('# a#b')).toBe('<h3>a#b</h3>')
+    expect(renderMarkdown('# #')).toBe('<h3></h3>')
+    expect(renderMarkdown('#  ')).toBe('<h3></h3>')
+  })
+
+  it('finds a link and a mark after an unfinished one', () => {
+    const link = '<a href="/u" target="_blank" rel="noopener noreferrer">b c</a>'
+    expect(renderMarkdown('[] [a] [a]() [a](x[b c](/u)')).toBe(`<p>[] [a] [a]() [a](x${link}</p>`)
+    expect(renderMarkdown('** a **b** ** ~~c')).toBe('<p>** a <strong>b</strong> ** ~~c</p>')
+  })
+
+  it('accepts spaces in every place of a table separator', () => {
+    expect(renderMarkdown('a | b\n  :-:  |  --  |  ')).toContain('<th style="text-align:center">a</th><th>b</th>')
+    expect(renderMarkdown('a | b\n- x')).not.toContain('<table>')
+  })
+
+  it('ends a line at U+2028 and U+2029', () => {
+    expect(renderMarkdown('# a\u2028b\u2029c')).toBe('<h3>a</h3><p>b<br>c</p>')
+  })
+
+  // far above the real time (a few ms), far below the time of a pattern that starts again at every character
+  it.each<[string, string]>([
+    ['spaces in a heading', '# a' + ' '.repeat(3000) + 'b'],
+    ['spaces in a heading after text', 'x\n# a' + ' '.repeat(3000) + 'b'],
+    ['a line separator in a heading', '#' + ' '.repeat(500) + 'a\u2028b'],
+    ['a line separator in a list item', '-' + ' '.repeat(50000) + 'a\u2028b'],
+    ['"#" in a heading', '# a' + '#'.repeat(50000) + 'b'],
+    ['"["', '['.repeat(50000)],
+    ['open links', '[a](x'.repeat(20000)],
+    ['open "**"', '**a '.repeat(25000)],
+    ['open "__"', '__a '.repeat(25000)],
+    ['open "~~"', '~~a '.repeat(25000)],
+    ['spaces in a table separator', 'a|b\n-' + ' '.repeat(50000) + 'x'],
+    ['spaces before a table separator', 'a|b\n' + ' '.repeat(50000) + 'x-'],
+  ])('renders a long line quickly: %s', (_, source) => {
+    const start = performance.now()
+    renderMarkdown(source)
+    expect(performance.now() - start).toBeLessThan(400)
+  }, 60000)
 })
 
 describe('TMarkdown', () => {
